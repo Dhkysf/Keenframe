@@ -137,4 +137,11 @@
     <string name="scan_error_server">Google\'s server had a problem. Try again.</string>
     <string name="scan_error_unknown">Scan failed.</string>
     <string name="scan_error_unreadable">Couldn\'t read this scene. Try again.</string>
+    <string name="hint_zoom_in_to">Zoom in to %1$s×</string>
+    <string name="hint_zoom_out_to">Zoom out to %1$s×</string>
+    <string name="hint_move_closer_max_zoom">Move closer, zoom is maxed</string>
+    <string name="target_digital_zoom_note">Digital zoom · less detail</string>
+    <string name="target_lost_user">Frame lost · draw again</string>
+    <string name="target_lost_scan">Frame lost · scan again</string>
+    <string name="target_clear_frame">Clear frame</string>
 </resources>

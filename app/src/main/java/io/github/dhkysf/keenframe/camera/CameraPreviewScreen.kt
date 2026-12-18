@@ -19,6 +19,8 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +57,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -66,6 +69,8 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -82,12 +87,16 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.R
+import io.github.dhkysf.keenframe.core.guide.Box as GuideBox
+import io.github.dhkysf.keenframe.core.guide.TARGET_MIN_BOX
 import io.github.dhkysf.keenframe.core.manual.formatShutter
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.guide.GravitySensor
 import io.github.dhkysf.keenframe.guide.GuideAnalyzer
 import io.github.dhkysf.keenframe.guide.GuideConfig
 import io.github.dhkysf.keenframe.guide.GuideOverlay
+import io.github.dhkysf.keenframe.guide.GyroSensor
+import io.github.dhkysf.keenframe.guide.TargetSource
 import io.github.dhkysf.keenframe.guide.formatEv
 import io.github.dhkysf.keenframe.scan.ScanTipCard
 import io.github.dhkysf.keenframe.scan.ScanViewModel
@@ -97,6 +106,8 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 
 @Composable
@@ -115,10 +126,18 @@ fun CameraPreviewScreen(
 
     val binder = remember { CameraBinder() }
     val gravitySensor = remember(context) { GravitySensor(context) }
-    val guideAnalyzer = remember(gravitySensor) { GuideAnalyzer { gravitySensor.latest } }
+    val gyroSensor = remember(context) { GyroSensor(context) }
+    val guideAnalyzer = remember(gravitySensor, gyroSensor, viewModel) {
+        GuideAnalyzer(
+            gravityProvider = { gravitySensor.latest },
+            gyroProvider = { gyroSensor.snapshot },
+            onTargetExpired = viewModel::onTargetExpired
+        )
+    }
     val guideState by guideAnalyzer.state.collectAsState()
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
     var showShutterFlash by remember { mutableStateOf(false) }
+    var draftBox by remember { mutableStateOf<GuideBox?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val saveErrorText = stringResource(R.string.capture_save_error)
 
@@ -198,7 +217,13 @@ fun CameraPreviewScreen(
         uiState.isBackCamera,
         uiState.evStep,
         uiState.evMin,
-        uiState.evMax
+        uiState.evMax,
+        uiState.activeTarget,
+        uiState.hfov1Deg,
+        uiState.vfov1Deg,
+        uiState.zoomRatio,
+        uiState.zoomMin,
+        uiState.zoomMax
     ) {
         guideAnalyzer.config = GuideConfig(
             guideEnabled = uiState.guideEnabled,
@@ -209,8 +234,26 @@ fun CameraPreviewScreen(
             mirrorFront = !uiState.isBackCamera,
             evStep = uiState.evStep,
             evMin = uiState.evMin,
-            evMax = uiState.evMax
+            evMax = uiState.evMax,
+            activeTarget = uiState.activeTarget,
+            hfov1Deg = uiState.hfov1Deg,
+            vfov1Deg = uiState.vfov1Deg,
+            zoomRatio = uiState.zoomRatio.toDouble(),
+            zoomMin = uiState.zoomMin.toDouble(),
+            zoomMax = uiState.zoomMax.toDouble()
         )
+    }
+
+    LaunchedEffect(scanState.resultSeq) {
+        val frame = scanState.result?.frame ?: return@LaunchedEffect
+        gyroSensor.reset()
+        viewModel.setTargetFromBox(frame, TargetSource.SCAN, scanState.resultZoom)
+    }
+
+    LaunchedEffect(uiState.targetLost?.seq) {
+        val lost = uiState.targetLost ?: return@LaunchedEffect
+        delay(2000L)
+        viewModel.consumeTargetLost(lost.seq)
     }
 
     val isReady = uiState.guideEnabled && guideState.ready
@@ -234,12 +277,20 @@ fun CameraPreviewScreen(
         }
     }
 
-    DisposableEffect(lifecycleOwner, gravitySensor, scanViewModel) {
+    var isResumed by remember {
+        mutableStateOf(lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycleOwner, gravitySensor, gyroSensor, scanViewModel) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
-                Lifecycle.Event.ON_RESUME -> gravitySensor.start()
+                Lifecycle.Event.ON_RESUME -> {
+                    isResumed = true
+                    gravitySensor.start()
+                }
                 Lifecycle.Event.ON_PAUSE -> {
+                    isResumed = false
                     gravitySensor.stop()
+                    gyroSensor.stop()
                     scanViewModel.cancelScan()
                 }
                 Lifecycle.Event.ON_STOP -> scanViewModel.cancelScan()
@@ -248,11 +299,21 @@ fun CameraPreviewScreen(
         }
         lifecycleOwner.lifecycle.addObserver(observer)
         if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            isResumed = true
             gravitySensor.start()
         }
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
             gravitySensor.stop()
+            gyroSensor.stop()
+        }
+    }
+
+    LaunchedEffect(isResumed, uiState.activeTarget != null, uiState.isBackCamera) {
+        if (isResumed && uiState.activeTarget != null) {
+            gyroSensor.start(frontCamera = !uiState.isBackCamera)
+        } else {
+            gyroSensor.stop()
         }
     }
 
@@ -404,12 +465,96 @@ fun CameraPreviewScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
+        val latestGuideEnabled by rememberUpdatedState(uiState.guideEnabled)
+        val latestHapticsEnabled by rememberUpdatedState(uiState.hapticsEnabled)
+        val latestZoomRatio by rememberUpdatedState(uiState.zoomRatio)
+
         Box(
             modifier = Modifier
                 .align(Alignment.Center)
                 .fillMaxWidth()
                 .aspectRatio(uiState.aspectRatio.viewfinderRatio)
                 .clip(RoundedCornerShape(0.dp))
+                .pointerInput(Unit) {
+                    awaitEachGesture {
+                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                        var lastPos = down.position
+                        var aborted = false
+                        val slop = viewConfiguration.touchSlop
+                        withTimeoutOrNull(400L) {
+                            while (true) {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val pressed = event.changes.count { it.pressed }
+                                if (pressed > 1 || pressed == 0) {
+                                    aborted = true
+                                    break
+                                }
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.first()
+                                lastPos = change.position
+                                if ((lastPos - down.position).getDistance() > slop) {
+                                    aborted = true
+                                    break
+                                }
+                            }
+                        }
+                        if (aborted || !latestGuideEnabled || size.width <= 0 || size.height <= 0) {
+                            return@awaitEachGesture
+                        }
+
+                        if (latestHapticsEnabled) {
+                            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                        }
+                        val w = size.width.toFloat()
+                        val h = size.height.toFloat()
+                        val startX = lastPos.x.coerceIn(0f, w)
+                        val startY = lastPos.y.coerceIn(0f, h)
+                        var endX = startX
+                        var endY = startY
+                        draftBox = GuideBox(
+                            l = (min(startX, endX) / w).toDouble(),
+                            t = (min(startY, endY) / h).toDouble(),
+                            r = (max(startX, endX) / w).toDouble(),
+                            b = (max(startY, endY) / h).toDouble()
+                        )
+
+                        var cancelled = false
+                        while (true) {
+                            val event = awaitPointerEvent(PointerEventPass.Initial)
+                            event.changes.forEach { it.consume() }
+                            val pressedCount = event.changes.count { it.pressed }
+                            if (pressedCount > 1) {
+                                cancelled = true
+                                break
+                            }
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: event.changes.firstOrNull()
+                            if (change != null) {
+                                endX = change.position.x.coerceIn(0f, w)
+                                endY = change.position.y.coerceIn(0f, h)
+                                draftBox = GuideBox(
+                                    l = (min(startX, endX) / w).toDouble(),
+                                    t = (min(startY, endY) / h).toDouble(),
+                                    r = (max(startX, endX) / w).toDouble(),
+                                    b = (max(startY, endY) / h).toDouble()
+                                )
+                            }
+                            if (pressedCount == 0) break
+                        }
+
+                        val finalBox = draftBox
+                        draftBox = null
+                        if (!cancelled && finalBox != null &&
+                            max(finalBox.r - finalBox.l, finalBox.b - finalBox.t) >= TARGET_MIN_BOX
+                        ) {
+                            scanViewModel.clearResult()
+                            gyroSensor.reset()
+                            viewModel.setTargetFromBox(
+                                box = finalBox,
+                                source = TargetSource.USER,
+                                zoomAtCreation = latestZoomRatio.toDouble()
+                            )
+                        }
+                    }
+                }
         ) {
             val request = surfaceRequest
             if (request != null) {
@@ -441,6 +586,10 @@ fun CameraPreviewScreen(
                 aspectRatio = uiState.aspectRatio,
                 guideState = guideState,
                 liveGravityState = gravitySensor.liveReading,
+                currentZoom = uiState.zoomRatio,
+                hasActiveTarget = uiState.activeTarget != null,
+                targetLostSource = uiState.targetLost?.source,
+                draftBox = draftBox,
                 onApplyEv = { ev ->
                     if (uiState.evStep > 0.0) {
                         val index = (ev / uiState.evStep).roundToInt()
@@ -448,31 +597,17 @@ fun CameraPreviewScreen(
                         binder.setExposureCompensationIndex(index)
                         viewModel.setEvIndex(index)
                     }
+                },
+                onApplyZoom = { zoomTarget ->
+                    val clamped = zoomTarget.toFloat().coerceIn(uiState.zoomMin, uiState.zoomMax)
+                    binder.setZoomRatio(clamped)
+                    viewModel.onZoomRatioChanged(clamped)
+                },
+                onClearTarget = {
+                    viewModel.clearTarget()
+                    scanViewModel.clearResult()
                 }
             )
-
-            val targetFrame = scanState.result?.frame
-            if (targetFrame != null) {
-                val frameColor = MaterialTheme.colorScheme.primary
-                Canvas(modifier = Modifier.fillMaxSize()) {
-                    val l = (targetFrame.l * size.width).toFloat()
-                    val t = (targetFrame.t * size.height).toFloat()
-                    val r = (targetFrame.r * size.width).toFloat()
-                    val b = (targetFrame.b * size.height).toFloat()
-                    drawRect(
-                        color = frameColor,
-                        topLeft = Offset(l, t),
-                        size = Size(r - l, b - t),
-                        style = Stroke(
-                            width = 2.5.dp.toPx(),
-                            pathEffect = PathEffect.dashPathEffect(
-                                floatArrayOf(10.dp.toPx(), 6.dp.toPx()),
-                                0f
-                            )
-                        )
-                    )
-                }
-            }
 
             if (focusRing != null) {
                 val ringColor = when (focusRing.focusState) {
@@ -503,6 +638,7 @@ fun CameraPreviewScreen(
             uiState = uiState,
             onCycleFlash = viewModel::cycleFlash,
             onSelectAspectRatio = { ratio ->
+                scanViewModel.cancelScan()
                 scanViewModel.clearResult()
                 viewModel.setAspectRatio(ratio)
             },
@@ -540,7 +676,10 @@ fun CameraPreviewScreen(
                             viewModel.setEvIndex(index)
                         }
                     },
-                    onClear = scanViewModel::clearResult,
+                    onClear = {
+                        scanViewModel.clearResult()
+                        viewModel.clearTarget()
+                    },
                     modifier = Modifier.padding(bottom = 12.dp)
                 )
             }
@@ -549,7 +688,12 @@ fun CameraPreviewScreen(
                 uiState = uiState,
                 isReady = isReady,
                 isScanning = scanState.isScanning,
-                onScanClick = { scanViewModel.onScanTapped(binder, uiState) },
+                onScanClick = {
+                    if (!scanState.isScanning) {
+                        viewModel.clearTarget()
+                    }
+                    scanViewModel.onScanTapped(binder, uiState)
+                },
                 selectedManualTab = selectedManualTab,
                 onSelectManualTab = { selectedManualTab = it },
                 onEnterManual = viewModel::enterManualMode,
@@ -582,6 +726,7 @@ fun CameraPreviewScreen(
                     }
                 },
                 onSwitchCamera = {
+                    scanViewModel.cancelScan()
                     scanViewModel.clearResult()
                     viewModel.toggleCamera()
                 },

@@ -137,4 +137,11 @@
     <string name="scan_error_server">Server Google bermasalah. Coba lagi.</string>
     <string name="scan_error_unknown">Scan gagal.</string>
     <string name="scan_error_unreadable">Tidak dapat membaca adegan ini. Coba lagi.</string>
+    <string name="hint_zoom_in_to">Perbesar ke %1$s×</string>
+    <string name="hint_zoom_out_to">Perkecil ke %1$s×</string>
+    <string name="hint_move_closer_max_zoom">Mendekat, zoom sudah maksimal</string>
+    <string name="target_digital_zoom_note">Zoom digital · detail berkurang</string>
+    <string name="target_lost_user">Bingkai hilang · gambar lagi</string>
+    <string name="target_lost_scan">Bingkai hilang · pindai lagi</string>
+    <string name="target_clear_frame">Hapus bingkai</string>
 </resources>
