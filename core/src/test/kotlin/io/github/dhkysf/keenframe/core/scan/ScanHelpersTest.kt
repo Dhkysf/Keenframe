@@ -65,6 +65,20 @@ class ScanHelpersTest {
         val s01 = javaClass.getResource("/scan/responses/S01.json")!!.readText()
         val ok = assertIs<ScanOutcome.Ok>(validateScanJson(s01, 1.0 / 6.0, -2.0, 2.0))
         assertEquals("red boat", ok.subject)
+
+        assertEquals(
+            ScanOutcome.Failed("EMPTY"),
+            validateScanResponse(ScanProvider.OPENROUTER, "   ", 1.0 / 6.0, -2.0, 2.0)
+        )
+        assertEquals(
+            ScanOutcome.Failed("BAD_JSON"),
+            validateScanResponse(ScanProvider.OPENROUTER, "{not json", 1.0 / 6.0, -2.0, 2.0)
+        )
+        val po01 = javaClass.getResource("/scan/providers/responses/PO01.json")!!.readText()
+        val poOk = assertIs<ScanOutcome.Ok>(
+            validateScanResponse(ScanProvider.OPENROUTER, po01, 1.0 / 6.0, -2.0, 2.0)
+        )
+        assertEquals("red boat", poOk.subject)
     }
 
     @Test

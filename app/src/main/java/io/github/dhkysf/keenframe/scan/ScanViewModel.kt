@@ -10,6 +10,7 @@ import io.github.dhkysf.keenframe.camera.CameraUiState
 import io.github.dhkysf.keenframe.core.guide.Composition
 import io.github.dhkysf.keenframe.core.scan.ModelChoice
 import io.github.dhkysf.keenframe.core.scan.ScanOutcome
+import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import io.github.dhkysf.keenframe.core.scan.buildScanRequest
 import io.github.dhkysf.keenframe.core.scan.buildTestKeyRequest
 import io.github.dhkysf.keenframe.core.scan.resolveModel
@@ -114,7 +115,8 @@ class ScanViewModel(
                     null
                 },
                 block = { key ->
-                    GeminiClient.execute(
+                    ScanHttpClient.execute(
+                        provider = ScanProvider.GEMINI,
                         modelId = modelId,
                         request = buildTestKeyRequest(modelId, key),
                         retryOnServerError = false
@@ -124,8 +126,8 @@ class ScanViewModel(
 
             _uiState.update { state ->
                 val next = when (outcome) {
-                    is GeminiResult.Success -> TestKeyState.Success(modelId)
-                    is GeminiResult.Error -> TestKeyState.Error(outcome.code)
+                    is ScanHttpResult.Success -> TestKeyState.Success(modelId)
+                    is ScanHttpResult.Error -> TestKeyState.Error(outcome.code)
                 }
                 state.copy(testKeyState = next)
             }
@@ -228,7 +230,8 @@ class ScanViewModel(
                             zoomMax = cameraState.zoomMax.toDouble(),
                             mode = mode
                         )
-                        GeminiClient.execute(
+                        ScanHttpClient.execute(
+                            provider = ScanProvider.GEMINI,
                             modelId = modelId,
                             request = request,
                             retryOnServerError = true
@@ -240,8 +243,8 @@ class ScanViewModel(
                 Log.i("Keenframe", "Scan finished in ${totalMs}ms")
 
                 when (result) {
-                    is GeminiResult.Error -> postError(result.code)
-                    is GeminiResult.Success -> {
+                    is ScanHttpResult.Error -> postError(result.code)
+                    is ScanHttpResult.Success -> {
                         val step = if (cameraState.evStep > 0.0) cameraState.evStep else 1.0 / 6.0
                         val minEv = if (cameraState.evStep > 0.0) cameraState.evMin else -2.0
                         val maxEv = if (cameraState.evStep > 0.0) cameraState.evMax else 2.0
