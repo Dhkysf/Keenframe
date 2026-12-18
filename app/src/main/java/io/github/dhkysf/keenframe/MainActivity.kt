@@ -173,14 +173,20 @@ private fun KeenframeRoot(
             onSubjectGuideEnabledChange = cameraViewModel::setSubjectGuideEnabled,
             composition = uiState.composition,
             onCompositionChange = cameraViewModel::setComposition,
+            scanProvider = uiState.scanProvider,
+            onScanProviderChange = cameraViewModel::setScanProvider,
             hasApiKey = scanState.keyMeta.hasKey,
             apiKeyLast4 = scanState.keyMeta.last4,
             keyCorruptedSeq = scanState.keyCorruptedSeq,
             testKeyState = scanState.testKeyState,
-            onSaveApiKey = scanViewModel::saveApiKey,
-            onRemoveApiKey = scanViewModel::removeApiKey,
+            onSaveApiKey = { scanViewModel.saveApiKey(uiState.scanProvider, it) },
+            onRemoveApiKey = { scanViewModel.removeApiKey(uiState.scanProvider) },
             onTestApiKey = {
-                scanViewModel.testApiKey(uiState.scanModelChoice, uiState.scanCustomModelId)
+                scanViewModel.testApiKey(
+                    uiState.scanProvider,
+                    uiState.scanModelChoice,
+                    uiState.scanCustomModelId
+                )
             },
             scanModelChoice = uiState.scanModelChoice,
             onScanModelChoiceChange = cameraViewModel::setScanModelChoice,

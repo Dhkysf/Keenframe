@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.camera.FlashOption
 import io.github.dhkysf.keenframe.core.scan.ScanOutcome
+import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import io.github.dhkysf.keenframe.guide.formatEv
 
 @Composable
@@ -142,15 +143,29 @@ private fun angleText(angle: String): String = when (angle) {
     else -> stringResource(R.string.scan_angle_eye_level)
 }
 
-fun scanErrorMessageRes(code: String): Int = when (code) {
-    "OFFLINE" -> R.string.scan_error_offline
-    "TIMEOUT" -> R.string.scan_error_timeout
-    "KEY_INVALID" -> R.string.scan_error_key_invalid
-    "BAD_REQUEST" -> R.string.scan_error_bad_request
-    "KEY_REJECTED" -> R.string.scan_error_key_rejected
-    "MODEL_NOT_FOUND" -> R.string.scan_error_model_not_found
-    "QUOTA" -> R.string.scan_error_quota
-    "SERVER" -> R.string.scan_error_server
-    "BLOCKED", "EMPTY", "BAD_JSON" -> R.string.scan_error_unreadable
-    else -> R.string.scan_error_unknown
+@Composable
+fun scanErrorMessage(provider: ScanProvider, code: String): String = when (code) {
+    "OFFLINE" -> stringResource(R.string.scan_error_offline)
+    "TIMEOUT" -> stringResource(R.string.scan_error_timeout, provider.displayName)
+    "KEY_INVALID" -> stringResource(R.string.scan_error_key_invalid)
+    "BAD_REQUEST" -> stringResource(R.string.scan_error_bad_request)
+    "KEY_REJECTED" -> stringResource(R.string.scan_error_key_rejected, provider.displayName)
+    "MODEL_NOT_FOUND" -> stringResource(R.string.scan_error_model_not_found)
+    "QUOTA" -> when (provider) {
+        ScanProvider.GEMINI -> stringResource(R.string.scan_error_quota)
+        ScanProvider.OPENROUTER -> stringResource(R.string.scan_error_quota_openrouter)
+        ScanProvider.OPENAI, ScanProvider.ANTHROPIC ->
+            stringResource(R.string.scan_error_quota_provider, provider.displayName)
+    }
+    "SERVER" -> stringResource(R.string.scan_error_server, provider.displayName)
+    "BLOCKED", "EMPTY", "BAD_JSON" -> stringResource(R.string.scan_error_unreadable)
+    else -> stringResource(R.string.scan_error_unknown)
+}
+
+@Composable
+fun scanPrivacyNotice(provider: ScanProvider): String = when (provider) {
+    ScanProvider.GEMINI -> stringResource(R.string.scan_privacy_notice)
+    ScanProvider.OPENROUTER -> stringResource(R.string.scan_privacy_notice_openrouter)
+    ScanProvider.OPENAI, ScanProvider.ANTHROPIC ->
+        stringResource(R.string.scan_privacy_notice_provider, provider.displayName)
 }

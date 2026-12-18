@@ -15,6 +15,7 @@ import io.github.dhkysf.keenframe.core.guide.targetFromBox
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.core.manual.nearestStop
 import io.github.dhkysf.keenframe.core.scan.ModelChoice
+import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import io.github.dhkysf.keenframe.guide.ActiveTarget
 import io.github.dhkysf.keenframe.guide.TargetSource
 import io.github.dhkysf.keenframe.settings.SettingsRepository
@@ -90,6 +91,7 @@ data class CameraUiState(
     val evIndex: Int = 0,
     val zoomMin: Float = 1.0f,
     val zoomMax: Float = 1.0f,
+    val scanProvider: ScanProvider = ScanProvider.GEMINI,
     val scanModelChoice: ModelChoice = ModelChoice.FAST,
     val scanCustomModelId: String = "",
     val scanPrivacyAccepted: Boolean = false,
@@ -143,6 +145,7 @@ class CameraViewModel(
                         hapticsEnabled = settings.hapticsEnabled,
                         subjectGuideEnabled = settings.subjectGuideEnabled,
                         composition = settings.composition,
+                        scanProvider = settings.scanProvider,
                         scanModelChoice = settings.scanModelChoice,
                         scanCustomModelId = settings.scanCustomModelId,
                         scanPrivacyAccepted = settings.scanPrivacyAccepted,
@@ -362,14 +365,20 @@ class CameraViewModel(
         viewModelScope.launch { settingsRepository.setComposition(composition) }
     }
 
+    fun setScanProvider(provider: ScanProvider) {
+        viewModelScope.launch { settingsRepository.setScanProvider(provider) }
+    }
+
     fun setScanModelChoice(choice: ModelChoice) {
+        val provider = _uiState.value.scanProvider
         _uiState.update { it.copy(scanModelChoice = choice) }
-        viewModelScope.launch { settingsRepository.setScanModelChoice(choice) }
+        viewModelScope.launch { settingsRepository.setScanModelChoice(provider, choice) }
     }
 
     fun setScanCustomModelId(modelId: String) {
+        val provider = _uiState.value.scanProvider
         _uiState.update { it.copy(scanCustomModelId = modelId) }
-        viewModelScope.launch { settingsRepository.setScanCustomModelId(modelId) }
+        viewModelScope.launch { settingsRepository.setScanCustomModelId(provider, modelId) }
     }
 
     fun onBindError() {

@@ -6,10 +6,12 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.dhkysf.keenframe.camera.CameraAspectRatio
 import io.github.dhkysf.keenframe.core.guide.Composition
 import io.github.dhkysf.keenframe.core.scan.ModelChoice
+import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -26,10 +28,20 @@ data class AppSettings(
     val hapticsEnabled: Boolean = true,
     val subjectGuideEnabled: Boolean = true,
     val composition: Composition = Composition.THIRDS,
-    val scanModelChoice: ModelChoice = ModelChoice.FAST,
-    val scanCustomModelId: String = "",
-    val scanPrivacyAccepted: Boolean = false
-)
+    val scanProvider: ScanProvider = ScanProvider.GEMINI,
+    val scanModelChoices: Map<ScanProvider, ModelChoice> = emptyMap(),
+    val scanCustomModelIds: Map<ScanProvider, String> = emptyMap(),
+    val scanPrivacyAcceptedProviders: Set<ScanProvider> = emptySet()
+) {
+    val scanModelChoice: ModelChoice
+        get() = scanModelChoices[scanProvider] ?: ModelChoice.FAST
+
+    val scanCustomModelId: String
+        get() = scanCustomModelIds[scanProvider].orEmpty()
+
+    val scanPrivacyAccepted: Boolean
+        get() = scanProvider in scanPrivacyAcceptedProviders
+}
 
 class SettingsRepository(context: Context) {
 
@@ -44,9 +56,19 @@ class SettingsRepository(context: Context) {
         val GUIDE_HAPTICS = booleanPreferencesKey("guide_haptics")
         val GUIDE_SUBJECT = booleanPreferencesKey("guide_subject")
         val GUIDE_COMPOSITION = stringPreferencesKey("guide_composition")
+        val SCAN_PROVIDER = stringPreferencesKey("scan_provider")
         val SCAN_MODEL_CHOICE = stringPreferencesKey("scan_model_choice")
         val SCAN_CUSTOM_MODEL_ID = stringPreferencesKey("scan_custom_model_id")
         val SCAN_PRIVACY_ACCEPTED = booleanPreferencesKey("scan_privacy_accepted")
+        val SCAN_PRIVACY_ACCEPTED_PROVIDERS = stringSetPreferencesKey("scan_privacy_accepted_providers")
+
+        fun modelChoiceKey(provider: ScanProvider): Preferences.Key<String> =
+            if (provider == ScanProvider.GEMINI) SCAN_MODEL_CHOICE
+            else stringPreferencesKey("scan_model_choice_${provider.name}")
+
+        fun customModelIdKey(provider: ScanProvider): Preferences.Key<String> =
+            if (provider == ScanProvider.GEMINI) SCAN_CUSTOM_MODEL_ID
+            else stringPreferencesKey("scan_custom_model_id_${provider.name}")
     }
 
     private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
@@ -63,9 +85,19 @@ class SettingsRepository(context: Context) {
             hapticsEnabled = prefs[Keys.GUIDE_HAPTICS] ?: true,
             subjectGuideEnabled = prefs[Keys.GUIDE_SUBJECT] ?: true,
             composition = parseComposition(prefs[Keys.GUIDE_COMPOSITION]),
-            scanModelChoice = parseModelChoice(prefs[Keys.SCAN_MODEL_CHOICE]),
-            scanCustomModelId = prefs[Keys.SCAN_CUSTOM_MODEL_ID].orEmpty(),
-            scanPrivacyAccepted = prefs[Keys.SCAN_PRIVACY_ACCEPTED] ?: false
+            scanProvider = parseScanProvider(prefs[Keys.SCAN_PROVIDER]),
+            scanModelChoices = ScanProvider.entries.associateWith { provider ->
+                parseModelChoice(prefs[Keys.modelChoiceKey(provider)])
+            },
+            scanCustomModelIds = ScanProvider.entries.associateWith { provider ->
+                prefs[Keys.customModelIdKey(provider)].orEmpty()
+            },
+            scanPrivacyAcceptedProviders = buildSet {
+                if (prefs[Keys.SCAN_PRIVACY_ACCEPTED] == true) add(ScanProvider.GEMINI)
+                prefs[Keys.SCAN_PRIVACY_ACCEPTED_PROVIDERS]?.forEach { name ->
+                    ScanProvider.entries.firstOrNull { it.name == name }?.let(::add)
+                }
+            }
         )
     }
 
@@ -101,16 +133,27 @@ class SettingsRepository(context: Context) {
         dataStore.edit { prefs -> prefs[Keys.GUIDE_COMPOSITION] = composition.name }
     }
 
-    suspend fun setScanModelChoice(choice: ModelChoice) {
-        dataStore.edit { prefs -> prefs[Keys.SCAN_MODEL_CHOICE] = choice.name }
+    suspend fun setScanProvider(provider: ScanProvider) {
+        dataStore.edit { prefs -> prefs[Keys.SCAN_PROVIDER] = provider.name }
     }
 
-    suspend fun setScanCustomModelId(modelId: String) {
-        dataStore.edit { prefs -> prefs[Keys.SCAN_CUSTOM_MODEL_ID] = modelId }
+    suspend fun setScanModelChoice(provider: ScanProvider, choice: ModelChoice) {
+        dataStore.edit { prefs -> prefs[Keys.modelChoiceKey(provider)] = choice.name }
     }
 
-    suspend fun setScanPrivacyAccepted(accepted: Boolean) {
-        dataStore.edit { prefs -> prefs[Keys.SCAN_PRIVACY_ACCEPTED] = accepted }
+    suspend fun setScanCustomModelId(provider: ScanProvider, modelId: String) {
+        dataStore.edit { prefs -> prefs[Keys.customModelIdKey(provider)] = modelId }
+    }
+
+    suspend fun setScanPrivacyAccepted(provider: ScanProvider, accepted: Boolean) {
+        dataStore.edit { prefs ->
+            val current = prefs[Keys.SCAN_PRIVACY_ACCEPTED_PROVIDERS].orEmpty().toMutableSet()
+            if (accepted) current.add(provider.name) else current.remove(provider.name)
+            prefs[Keys.SCAN_PRIVACY_ACCEPTED_PROVIDERS] = current
+            if (provider == ScanProvider.GEMINI) {
+                prefs[Keys.SCAN_PRIVACY_ACCEPTED] = accepted
+            }
+        }
     }
 }
 
@@ -122,3 +165,6 @@ internal fun parseComposition(name: String?): Composition =
 
 internal fun parseModelChoice(name: String?): ModelChoice =
     ModelChoice.entries.firstOrNull { it.name == name } ?: ModelChoice.FAST
+
+internal fun parseScanProvider(name: String?): ScanProvider =
+    ScanProvider.entries.firstOrNull { it.name == name } ?: ScanProvider.GEMINI

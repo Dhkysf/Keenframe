@@ -100,7 +100,8 @@ import io.github.dhkysf.keenframe.guide.TargetSource
 import io.github.dhkysf.keenframe.guide.formatEv
 import io.github.dhkysf.keenframe.scan.ScanTipCard
 import io.github.dhkysf.keenframe.scan.ScanViewModel
-import io.github.dhkysf.keenframe.scan.scanErrorMessageRes
+import io.github.dhkysf.keenframe.scan.scanErrorMessage
+import io.github.dhkysf.keenframe.scan.scanPrivacyNotice
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -371,7 +372,7 @@ fun CameraPreviewScreen(
         }
     }
 
-    val noKeyMsg = stringResource(R.string.scan_no_key_snackbar)
+    val noKeyMsg = stringResource(R.string.scan_no_key_snackbar, uiState.scanProvider.displayName)
     val settingsActionLabel = stringResource(R.string.settings)
     LaunchedEffect(scanState.noKeyPromptSeq) {
         if (scanState.noKeyPromptSeq > 0L) {
@@ -394,7 +395,7 @@ fun CameraPreviewScreen(
     }
 
     val scanError = scanState.error
-    val scanErrorText = scanError?.let { stringResource(scanErrorMessageRes(it.code)) }
+    val scanErrorText = scanError?.let { scanErrorMessage(it.provider, it.code) }
     val checkQuotaLabel = stringResource(R.string.scan_check_quota)
     LaunchedEffect(scanError?.seq) {
         if (scanError != null && scanErrorText != null) {
@@ -412,7 +413,10 @@ fun CameraPreviewScreen(
                 when (scanError.code) {
                     "KEY_INVALID", "KEY_REJECTED", "MODEL_NOT_FOUND" -> onOpenSettings()
                     "QUOTA" -> {
-                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/usage"))
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            Uri.parse(scanError.provider.consoleUrl)
+                        )
                         try {
                             context.startActivity(intent)
                         } catch (_: ActivityNotFoundException) {
@@ -738,7 +742,7 @@ fun CameraPreviewScreen(
             AlertDialog(
                 onDismissRequest = scanViewModel::dismissPrivacyDialog,
                 title = { Text(text = stringResource(R.string.scan_privacy_dialog_title)) },
-                text = { Text(text = stringResource(R.string.scan_privacy_notice)) },
+                text = { Text(text = scanPrivacyNotice(uiState.scanProvider)) },
                 confirmButton = {
                     TextButton(
                         onClick = { scanViewModel.confirmPrivacyAndScan(binder, uiState) }

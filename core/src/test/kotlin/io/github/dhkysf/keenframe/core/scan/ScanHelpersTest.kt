@@ -100,4 +100,23 @@ class ScanHelpersTest {
         )
         assertNotNull(postReq.bodyJson())
     }
+
+    @Test
+    fun providerMetadataPresent() {
+        assertEquals("Gemini", ScanProvider.GEMINI.displayName)
+        assertEquals("AIza\u2026", ScanProvider.GEMINI.keyHint)
+        assertEquals("https://aistudio.google.com/", ScanProvider.GEMINI.consoleUrl)
+
+        assertEquals("OpenAI", ScanProvider.OPENAI.displayName)
+        assertEquals("sk-\u2026", ScanProvider.OPENAI.keyHint)
+        assertEquals("https://platform.openai.com/usage", ScanProvider.OPENAI.consoleUrl)
+
+        assertEquals("OpenRouter", ScanProvider.OPENROUTER.displayName)
+        assertEquals("sk-or-\u2026", ScanProvider.OPENROUTER.keyHint)
+        assertEquals("https://openrouter.ai/activity", ScanProvider.OPENROUTER.consoleUrl)
+
+        assertEquals("Anthropic", ScanProvider.ANTHROPIC.displayName)
+        assertEquals("sk-ant-\u2026", ScanProvider.ANTHROPIC.keyHint)
+        assertEquals("https://platform.claude.com/", ScanProvider.ANTHROPIC.consoleUrl)
+    }
 }

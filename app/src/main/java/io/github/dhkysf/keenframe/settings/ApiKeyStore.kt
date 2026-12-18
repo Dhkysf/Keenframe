@@ -4,14 +4,17 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import java.io.IOException
 import java.security.KeyStore
+import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -28,77 +31,90 @@ class ApiKeyStore(context: Context) {
 
     private val dataStore = context.applicationContext.keyDataStore
 
-    private object Keys {
-        val ENCRYPTED_API_KEY = stringPreferencesKey("encrypted_api_key")
-    }
+    private fun prefKeyFor(provider: ScanProvider): Preferences.Key<String> =
+        if (provider == ScanProvider.GEMINI) {
+            stringPreferencesKey("encrypted_api_key")
+        } else {
+            stringPreferencesKey("encrypted_api_key_${provider.name.lowercase(Locale.ROOT)}")
+        }
 
-    suspend fun loadMeta(): Pair<ApiKeyMeta, Boolean> {
-        val stored = readStored() ?: return ApiKeyMeta() to false
+    private fun keyAliasFor(provider: ScanProvider): String =
+        if (provider == ScanProvider.GEMINI) {
+            KEY_ALIAS
+        } else {
+            "${KEY_ALIAS}_${provider.name.lowercase(Locale.ROOT)}"
+        }
+
+    suspend fun loadMeta(provider: ScanProvider): Pair<ApiKeyMeta, Boolean> {
+        val stored = readStored(provider) ?: return ApiKeyMeta() to false
         return try {
-            val plain = decrypt(stored)
+            val plain = decrypt(provider, stored)
             ApiKeyMeta(hasKey = true, last4 = plain.takeLast(4)) to false
         } catch (_: Exception) {
-            clearStoredAndKeystore()
+            clearStoredAndKeystore(provider)
             ApiKeyMeta() to true
         }
     }
 
-    suspend fun saveKey(rawKey: String): ApiKeyMeta {
+    suspend fun saveKey(provider: ScanProvider, rawKey: String): ApiKeyMeta {
         val trimmed = rawKey.trim()
         require(trimmed.isNotEmpty()) { "API key must not be empty" }
-        val encoded = encrypt(trimmed)
+        val encoded = encrypt(provider, trimmed)
         dataStore.edit { prefs ->
-            prefs[Keys.ENCRYPTED_API_KEY] = encoded
+            prefs[prefKeyFor(provider)] = encoded
         }
         return ApiKeyMeta(hasKey = true, last4 = trimmed.takeLast(4))
     }
 
-    suspend fun removeKey() {
-        clearStoredAndKeystore()
+    suspend fun removeKey(provider: ScanProvider) {
+        clearStoredAndKeystore(provider)
     }
 
     suspend fun <T> withKey(
+        provider: ScanProvider,
         onMissing: suspend () -> T,
         onCorrupted: suspend () -> T,
         block: suspend (String) -> T
     ): T {
-        val stored = readStored() ?: return onMissing()
+        val stored = readStored(provider) ?: return onMissing()
         val plain = try {
-            decrypt(stored)
+            decrypt(provider, stored)
         } catch (_: Exception) {
-            clearStoredAndKeystore()
+            clearStoredAndKeystore(provider)
             return onCorrupted()
         }
         return block(plain)
     }
 
-    private suspend fun readStored(): String? {
+    private suspend fun readStored(provider: ScanProvider): String? {
         val prefs = dataStore.data
             .catch { e -> if (e is IOException) emit(emptyPreferences()) else throw e }
             .first()
-        return prefs[Keys.ENCRYPTED_API_KEY]
+        return prefs[prefKeyFor(provider)]
     }
 
-    private suspend fun clearStoredAndKeystore() {
+    private suspend fun clearStoredAndKeystore(provider: ScanProvider) {
         dataStore.edit { prefs ->
-            prefs.remove(Keys.ENCRYPTED_API_KEY)
+            prefs.remove(prefKeyFor(provider))
         }
         runCatching {
+            val alias = keyAliasFor(provider)
             val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-            if (ks.containsAlias(KEY_ALIAS)) {
-                ks.deleteEntry(KEY_ALIAS)
+            if (ks.containsAlias(alias)) {
+                ks.deleteEntry(alias)
             }
         }
     }
 
-    private fun getOrCreateKey(): SecretKey {
+    private fun getOrCreateKey(provider: ScanProvider): SecretKey {
+        val alias = keyAliasFor(provider)
         val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-        val existing = ks.getKey(KEY_ALIAS, null) as? SecretKey
+        val existing = ks.getKey(alias, null) as? SecretKey
         if (existing != null) return existing
 
         val generator = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, KEYSTORE_PROVIDER)
         val spec = KeyGenParameterSpec.Builder(
-            KEY_ALIAS,
+            alias,
             KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT
         )
             .setBlockModes(KeyProperties.BLOCK_MODE_GCM)
@@ -109,28 +125,29 @@ class ApiKeyStore(context: Context) {
         return generator.generateKey()
     }
 
-    private fun getExistingKey(): SecretKey {
+    private fun getExistingKey(provider: ScanProvider): SecretKey {
+        val alias = keyAliasFor(provider)
         val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }
-        return ks.getKey(KEY_ALIAS, null) as? SecretKey
+        return ks.getKey(alias, null) as? SecretKey
             ?: throw IllegalStateException("Keystore key missing")
     }
 
-    private fun encrypt(plain: String): String {
+    private fun encrypt(provider: ScanProvider, plain: String): String {
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey())
+        cipher.init(Cipher.ENCRYPT_MODE, getOrCreateKey(provider))
         val iv = cipher.iv
         val ciphertext = cipher.doFinal(plain.toByteArray(Charsets.UTF_8))
         return Base64.encodeToString(iv, Base64.NO_WRAP) + ":" +
             Base64.encodeToString(ciphertext, Base64.NO_WRAP)
     }
 
-    private fun decrypt(encoded: String): String {
+    private fun decrypt(provider: ScanProvider, encoded: String): String {
         val sep = encoded.indexOf(':')
         if (sep <= 0) throw IllegalArgumentException("Malformed key payload")
         val iv = Base64.decode(encoded.substring(0, sep), Base64.NO_WRAP)
         val ciphertext = Base64.decode(encoded.substring(sep + 1), Base64.NO_WRAP)
         val cipher = Cipher.getInstance(TRANSFORMATION)
-        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), GCMParameterSpec(128, iv))
+        cipher.init(Cipher.DECRYPT_MODE, getExistingKey(provider), GCMParameterSpec(128, iv))
         val plainBytes = cipher.doFinal(ciphertext)
         return String(plainBytes, Charsets.UTF_8)
     }

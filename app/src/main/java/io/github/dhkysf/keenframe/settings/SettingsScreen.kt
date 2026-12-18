@@ -58,9 +58,11 @@ import androidx.compose.ui.unit.dp
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.core.guide.Composition
 import io.github.dhkysf.keenframe.core.scan.ModelChoice
+import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import io.github.dhkysf.keenframe.core.scan.isValidCustomModelId
 import io.github.dhkysf.keenframe.scan.TestKeyState
-import io.github.dhkysf.keenframe.scan.scanErrorMessageRes
+import io.github.dhkysf.keenframe.scan.scanErrorMessage
+import io.github.dhkysf.keenframe.scan.scanPrivacyNotice
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -79,6 +81,8 @@ fun SettingsScreen(
     onSubjectGuideEnabledChange: (Boolean) -> Unit,
     composition: Composition,
     onCompositionChange: (Composition) -> Unit,
+    scanProvider: ScanProvider,
+    onScanProviderChange: (ScanProvider) -> Unit,
     hasApiKey: Boolean,
     apiKeyLast4: String,
     keyCorruptedSeq: Long,
@@ -186,6 +190,8 @@ fun SettingsScreen(
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
             AiScanSettingsSection(
+                scanProvider = scanProvider,
+                onScanProviderChange = onScanProviderChange,
                 hasApiKey = hasApiKey,
                 apiKeyLast4 = apiKeyLast4,
                 testKeyState = testKeyState,
@@ -245,6 +251,7 @@ fun SettingsScreen(
 
     if (showKeyDialog) {
         ApiKeyDialog(
+            provider = scanProvider,
             onDismiss = { showKeyDialog = false },
             onSave = { raw ->
                 showKeyDialog = false
@@ -257,7 +264,14 @@ fun SettingsScreen(
         AlertDialog(
             onDismissRequest = { showRemoveDialog = false },
             title = { Text(text = stringResource(R.string.scan_remove_key_title)) },
-            text = { Text(text = stringResource(R.string.scan_remove_key_message)) },
+            text = {
+                Text(
+                    text = stringResource(
+                        R.string.scan_remove_key_message,
+                        scanProvider.displayName
+                    )
+                )
+            },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -279,6 +293,8 @@ fun SettingsScreen(
 
 @Composable
 private fun AiScanSettingsSection(
+    scanProvider: ScanProvider,
+    onScanProviderChange: (ScanProvider) -> Unit,
     hasApiKey: Boolean,
     apiKeyLast4: String,
     testKeyState: TestKeyState,
@@ -293,7 +309,27 @@ private fun AiScanSettingsSection(
 ) {
     SectionHeader(title = stringResource(R.string.settings_section_ai_scan))
 
+    ProviderSettingRow(
+        provider = scanProvider,
+        onProviderChange = onScanProviderChange
+    )
+
     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        val helperText = when (scanProvider) {
+            ScanProvider.OPENROUTER -> stringResource(R.string.scan_provider_help_openrouter)
+            ScanProvider.OPENAI, ScanProvider.ANTHROPIC ->
+                stringResource(R.string.scan_provider_help_paid)
+            ScanProvider.GEMINI -> null
+        }
+        if (helperText != null) {
+            Text(
+                text = helperText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(bottom = 8.dp)
+            )
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -301,7 +337,7 @@ private fun AiScanSettingsSection(
         ) {
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = stringResource(R.string.scan_api_key_label),
+                    text = stringResource(R.string.scan_api_key_label, scanProvider.displayName),
                     style = MaterialTheme.typography.bodyLarge
                 )
                 Text(
@@ -362,7 +398,10 @@ private fun AiScanSettingsSection(
         when (testKeyState) {
             is TestKeyState.Success -> {
                 Text(
-                    text = stringResource(R.string.scan_test_key_ok, testKeyState.modelId),
+                    text = stringResource(
+                        R.string.scan_test_key_ok,
+                        testKeyState.provider.displayName
+                    ),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.padding(top = 4.dp)
@@ -370,7 +409,7 @@ private fun AiScanSettingsSection(
             }
             is TestKeyState.Error -> {
                 Text(
-                    text = stringResource(scanErrorMessageRes(testKeyState.code)),
+                    text = scanErrorMessage(testKeyState.provider, testKeyState.code),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(top = 4.dp)
@@ -379,11 +418,13 @@ private fun AiScanSettingsSection(
             else -> Unit
         }
 
-        TextButton(
-            onClick = onGetFreeKey,
-            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-        ) {
-            Text(text = stringResource(R.string.scan_get_free_key))
+        if (scanProvider == ScanProvider.GEMINI) {
+            TextButton(
+                onClick = onGetFreeKey,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(text = stringResource(R.string.scan_get_free_key))
+            }
         }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -393,8 +434,11 @@ private fun AiScanSettingsSection(
         )
 
         val options = listOf(
-            ModelChoice.FAST to stringResource(R.string.scan_model_fast),
-            ModelChoice.BETTER to stringResource(R.string.scan_model_better),
+            ModelChoice.FAST to stringResource(R.string.scan_model_fast, scanProvider.fast.modelId),
+            ModelChoice.BETTER to stringResource(
+                R.string.scan_model_better,
+                scanProvider.better.modelId
+            ),
             ModelChoice.CUSTOM to stringResource(R.string.scan_model_custom)
         )
         options.forEach { (choice, label) ->
@@ -423,22 +467,36 @@ private fun AiScanSettingsSection(
         }
 
         if (modelChoice == ModelChoice.CUSTOM) {
-            var customDraft by remember(customModelId) { mutableStateOf(customModelId) }
+            var customDraft by remember(scanProvider, customModelId) {
+                mutableStateOf(customModelId)
+            }
             val trimmed = customDraft.trim()
-            val isValid = trimmed.isNotEmpty() && isValidCustomModelId(trimmed)
+            val isValid = trimmed.isNotEmpty() && isValidCustomModelId(scanProvider, trimmed)
+            val invalidRes = if (scanProvider == ScanProvider.OPENROUTER) {
+                R.string.scan_model_custom_invalid_openrouter
+            } else {
+                R.string.scan_model_custom_invalid
+            }
             OutlinedTextField(
                 value = customDraft,
                 onValueChange = { next ->
                     customDraft = next
                     val nextTrimmed = next.trim()
-                    if (isValidCustomModelId(nextTrimmed)) {
+                    if (isValidCustomModelId(scanProvider, nextTrimmed)) {
                         onCustomModelIdChange(nextTrimmed)
                     }
                 },
-                label = { Text(text = stringResource(R.string.scan_model_custom_hint)) },
+                label = {
+                    Text(
+                        text = stringResource(
+                            R.string.scan_model_custom_hint,
+                            scanProvider.fast.modelId
+                        )
+                    )
+                },
                 isError = customDraft.isNotEmpty() && !isValid,
                 supportingText = if (customDraft.isNotEmpty() && !isValid) {
-                    { Text(text = stringResource(R.string.scan_model_custom_invalid)) }
+                    { Text(text = stringResource(invalidRes)) }
                 } else {
                     null
                 },
@@ -451,7 +509,7 @@ private fun AiScanSettingsSection(
 
         Spacer(modifier = Modifier.height(8.dp))
         Text(
-            text = stringResource(R.string.scan_privacy_notice),
+            text = scanPrivacyNotice(scanProvider),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -459,7 +517,64 @@ private fun AiScanSettingsSection(
 }
 
 @Composable
+private fun ProviderSettingRow(
+    provider: ScanProvider,
+    onProviderChange: (ScanProvider) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { expanded = true }
+                .defaultMinSize(minHeight = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.scan_provider_label),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = provider.displayName,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            ScanProvider.entries.forEach { option ->
+                val isSelected = option == provider
+                DropdownMenuItem(
+                    text = { Text(text = option.displayName) },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = null
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onProviderChange(option)
+                    },
+                    modifier = Modifier.semantics { selected = isSelected }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun ApiKeyDialog(
+    provider: ScanProvider,
     onDismiss: () -> Unit,
     onSave: (String) -> Unit
 ) {
@@ -468,7 +583,9 @@ private fun ApiKeyDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = stringResource(R.string.scan_key_dialog_title)) },
+        title = {
+            Text(text = stringResource(R.string.scan_key_dialog_title, provider.displayName))
+        },
         text = {
             OutlinedTextField(
                 value = input,
@@ -477,6 +594,7 @@ private fun ApiKeyDialog(
                     showEmptyError = false
                 },
                 label = { Text(text = stringResource(R.string.scan_key_dialog_hint)) },
+                placeholder = { Text(text = provider.keyHint) },
                 visualTransformation = PasswordVisualTransformation(),
                 keyboardOptions = KeyboardOptions(
                     keyboardType = KeyboardType.Password,

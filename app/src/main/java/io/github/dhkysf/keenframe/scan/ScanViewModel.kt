@@ -15,7 +15,7 @@ import io.github.dhkysf.keenframe.core.scan.buildScanRequest
 import io.github.dhkysf.keenframe.core.scan.buildTestKeyRequest
 import io.github.dhkysf.keenframe.core.scan.resolveModel
 import io.github.dhkysf.keenframe.core.scan.scanLanguageForLocale
-import io.github.dhkysf.keenframe.core.scan.validateScanJson
+import io.github.dhkysf.keenframe.core.scan.validateScanResponse
 import io.github.dhkysf.keenframe.settings.ApiKeyMeta
 import io.github.dhkysf.keenframe.settings.ApiKeyStore
 import io.github.dhkysf.keenframe.settings.SettingsRepository
@@ -24,6 +24,8 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -32,16 +34,18 @@ import java.util.concurrent.Executors
 sealed interface TestKeyState {
     data object Idle : TestKeyState
     data object Testing : TestKeyState
-    data class Success(val modelId: String) : TestKeyState
-    data class Error(val code: String) : TestKeyState
+    data class Success(val provider: ScanProvider, val modelId: String) : TestKeyState
+    data class Error(val provider: ScanProvider, val code: String) : TestKeyState
 }
 
 data class ScanErrorUi(
+    val provider: ScanProvider,
     val code: String,
     val seq: Long
 )
 
 data class ScanUiState(
+    val provider: ScanProvider = ScanProvider.GEMINI,
     val keyMeta: ApiKeyMeta = ApiKeyMeta(),
     val keyCorruptedSeq: Long = 0L,
     val noKeyPromptSeq: Long = 0L,
@@ -69,37 +73,71 @@ class ScanViewModel(
 
     init {
         viewModelScope.launch {
-            val (meta, corrupted) = apiKeyStore.loadMeta()
+            settingsRepository.settings
+                .map { it.scanProvider }
+                .distinctUntilChanged()
+                .collect { nextProvider ->
+                    activeScanJob?.cancel()
+                    activeScanJob = null
+                    activeTestJob?.cancel()
+                    activeTestJob = null
+                    _uiState.update {
+                        it.copy(
+                            provider = nextProvider,
+                            isScanning = false,
+                            showPrivacyDialog = false,
+                            testKeyState = TestKeyState.Idle
+                        )
+                    }
+                    val (meta, corrupted) = apiKeyStore.loadMeta(nextProvider)
+                    _uiState.update { state ->
+                        if (state.provider != nextProvider) {
+                            state
+                        } else {
+                            state.copy(
+                                keyMeta = meta,
+                                keyCorruptedSeq = if (corrupted) state.keyCorruptedSeq + 1L else state.keyCorruptedSeq
+                            )
+                        }
+                    }
+                }
+        }
+    }
+
+    fun saveApiKey(provider: ScanProvider, rawKey: String) {
+        viewModelScope.launch {
+            val meta = apiKeyStore.saveKey(provider, rawKey)
             _uiState.update { state ->
-                state.copy(
-                    keyMeta = meta,
-                    keyCorruptedSeq = if (corrupted) state.keyCorruptedSeq + 1L else state.keyCorruptedSeq
-                )
+                if (state.provider == provider) {
+                    state.copy(keyMeta = meta, testKeyState = TestKeyState.Idle)
+                } else {
+                    state
+                }
             }
         }
     }
 
-    fun saveApiKey(rawKey: String) {
-        viewModelScope.launch {
-            val meta = apiKeyStore.saveKey(rawKey)
-            _uiState.update { it.copy(keyMeta = meta, testKeyState = TestKeyState.Idle) }
-        }
-    }
-
-    fun removeApiKey() {
+    fun removeApiKey(provider: ScanProvider) {
         activeTestJob?.cancel()
         viewModelScope.launch {
-            apiKeyStore.removeKey()
-            _uiState.update { it.copy(keyMeta = ApiKeyMeta(), testKeyState = TestKeyState.Idle) }
+            apiKeyStore.removeKey(provider)
+            _uiState.update { state ->
+                if (state.provider == provider) {
+                    state.copy(keyMeta = ApiKeyMeta(), testKeyState = TestKeyState.Idle)
+                } else {
+                    state
+                }
+            }
         }
     }
 
-    fun testApiKey(choice: ModelChoice, customModelId: String) {
+    fun testApiKey(provider: ScanProvider, choice: ModelChoice, customModelId: String) {
         activeTestJob?.cancel()
         activeTestJob = viewModelScope.launch {
             _uiState.update { it.copy(testKeyState = TestKeyState.Testing) }
-            val (modelId, _) = resolveModel(choice, customModelId)
+            val preset = resolveModel(provider, choice, customModelId)
             val outcome = apiKeyStore.withKey(
+                provider = provider,
                 onMissing = {
                     _uiState.update { it.copy(keyMeta = ApiKeyMeta(), testKeyState = TestKeyState.Idle) }
                     null
@@ -116,9 +154,9 @@ class ScanViewModel(
                 },
                 block = { key ->
                     ScanHttpClient.execute(
-                        provider = ScanProvider.GEMINI,
-                        modelId = modelId,
-                        request = buildTestKeyRequest(modelId, key),
+                        provider = provider,
+                        modelId = preset.modelId,
+                        request = buildTestKeyRequest(provider, preset.modelId, key),
                         retryOnServerError = false
                     )
                 }
@@ -126,8 +164,8 @@ class ScanViewModel(
 
             _uiState.update { state ->
                 val next = when (outcome) {
-                    is ScanHttpResult.Success -> TestKeyState.Success(modelId)
-                    is ScanHttpResult.Error -> TestKeyState.Error(outcome.code)
+                    is ScanHttpResult.Success -> TestKeyState.Success(provider, preset.modelId)
+                    is ScanHttpResult.Error -> TestKeyState.Error(provider, outcome.code)
                 }
                 state.copy(testKeyState = next)
             }
@@ -153,7 +191,7 @@ class ScanViewModel(
     fun confirmPrivacyAndScan(binder: CameraBinder, cameraState: CameraUiState) {
         _uiState.update { it.copy(showPrivacyDialog = false) }
         viewModelScope.launch {
-            settingsRepository.setScanPrivacyAccepted(true)
+            settingsRepository.setScanPrivacyAccepted(cameraState.scanProvider, true)
         }
         startScan(binder, cameraState)
     }
@@ -180,11 +218,13 @@ class ScanViewModel(
         activeScanJob?.cancel()
         activeScanJob = viewModelScope.launch {
             val tapStartMs = SystemClock.elapsedRealtime()
+            val provider = cameraState.scanProvider
             _uiState.update { it.copy(isScanning = true, result = null, error = null) }
             try {
-                val (modelId, thinkingLevel) = resolveModel(
-                    cameraState.scanModelChoice,
-                    cameraState.scanCustomModelId
+                val preset = resolveModel(
+                    provider = provider,
+                    choice = cameraState.scanModelChoice,
+                    customModelId = cameraState.scanCustomModelId
                 )
                 val zoomAtCapture = cameraState.zoomRatio.toDouble()
                 val imageProxy = binder.captureInMemory(captureExecutor)
@@ -199,6 +239,7 @@ class ScanViewModel(
                 }
 
                 val result = apiKeyStore.withKey(
+                    provider = provider,
                     onMissing = {
                         _uiState.update {
                             it.copy(
@@ -219,8 +260,9 @@ class ScanViewModel(
                     },
                     block = { key ->
                         val request = buildScanRequest(
-                            model = modelId,
-                            thinkingLevel = thinkingLevel,
+                            provider = provider,
+                            model = preset.modelId,
+                            effort = preset.effort,
                             apiKey = key,
                             jpegBase64 = jpegBase64,
                             language = language,
@@ -231,8 +273,8 @@ class ScanViewModel(
                             mode = mode
                         )
                         ScanHttpClient.execute(
-                            provider = ScanProvider.GEMINI,
-                            modelId = modelId,
+                            provider = provider,
+                            modelId = preset.modelId,
                             request = request,
                             retryOnServerError = true
                         )
@@ -243,12 +285,12 @@ class ScanViewModel(
                 Log.i("Keenframe", "Scan finished in ${totalMs}ms")
 
                 when (result) {
-                    is ScanHttpResult.Error -> postError(result.code)
+                    is ScanHttpResult.Error -> postError(provider, result.code)
                     is ScanHttpResult.Success -> {
                         val step = if (cameraState.evStep > 0.0) cameraState.evStep else 1.0 / 6.0
                         val minEv = if (cameraState.evStep > 0.0) cameraState.evMin else -2.0
                         val maxEv = if (cameraState.evStep > 0.0) cameraState.evMax else 2.0
-                        when (val outcome = validateScanJson(result.body, step, minEv, maxEv)) {
+                        when (val outcome = validateScanResponse(provider, result.body, step, minEv, maxEv)) {
                             is ScanOutcome.Ok -> _uiState.update {
                                 it.copy(
                                     result = outcome,
@@ -256,7 +298,7 @@ class ScanViewModel(
                                     resultSeq = it.resultSeq + 1L
                                 )
                             }
-                            is ScanOutcome.Failed -> postError(outcome.error)
+                            is ScanOutcome.Failed -> postError(provider, outcome.error)
                         }
                     }
                 }
@@ -264,16 +306,16 @@ class ScanViewModel(
                 throw e
             } catch (e: Exception) {
                 Log.w("Keenframe", "Scan failed: ${e.javaClass.simpleName}")
-                postError("UNKNOWN")
+                postError(provider, "UNKNOWN")
             } finally {
                 _uiState.update { it.copy(isScanning = false) }
             }
         }
     }
 
-    private fun postError(code: String) {
+    private fun postError(provider: ScanProvider, code: String) {
         _uiState.update {
-            it.copy(error = ScanErrorUi(code = code, seq = ++errorSeq))
+            it.copy(error = ScanErrorUi(provider = provider, code = code, seq = ++errorSeq))
         }
     }
 
