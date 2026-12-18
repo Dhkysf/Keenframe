@@ -106,6 +106,11 @@ fun guideToTarget(
     )
 }
 
+fun TargetGuide.asPlacement(): PlacementResult = PlacementResult(
+    status = if (aligned) PlacementStatus.ON_POINT else PlacementStatus.OFF_POINT,
+    hint = hint
+)
+
 fun targetExpired(ageMs: Long, target: AngularTarget): Boolean =
     ageMs > TARGET_EXPIRY_MS ||
         abs(target.yawDeg) > TARGET_MAX_ANGLE_DEG ||

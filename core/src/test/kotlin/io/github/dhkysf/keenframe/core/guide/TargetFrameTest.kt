@@ -79,4 +79,18 @@ class TargetFrameTest {
         assertTrue(targetExpired(20_001L, AngularTarget(0.0, 0.0, 5.0)), "20001 ms")
         assertTrue(targetExpired(0L, AngularTarget(46.0, 0.0, 5.0)), "yaw 46")
     }
+
+    @Test
+    fun targetGuideAsPlacement() {
+        val alignedGuide = TargetGuide(0.5, 0.5, 0.3, 1.0, 1.0, hint = null, aligned = true)
+        assertEquals(PlacementResult(PlacementStatus.ON_POINT, hint = null), alignedGuide.asPlacement())
+        assertEquals(GuideDecision(aligned = true, primary = null), combine(null, alignedGuide.asPlacement(), null))
+
+        val zoomInGuide = TargetGuide(0.5, 0.5, 0.3, 2.5, 2.5, hint = Hint.ZOOM_IN, aligned = false)
+        assertEquals(PlacementResult(PlacementStatus.OFF_POINT, hint = Hint.ZOOM_IN), zoomInGuide.asPlacement())
+        assertEquals(GuideDecision(aligned = false, primary = Hint.ZOOM_IN), combine(null, zoomInGuide.asPlacement(), null))
+
+        val moveCloserGuide = TargetGuide(0.5, 0.5, 0.1, 12.0, 10.0, hint = Hint.MOVE_CLOSER, aligned = false)
+        assertEquals(PlacementResult(PlacementStatus.OFF_POINT, hint = Hint.MOVE_CLOSER), moveCloserGuide.asPlacement())
+    }
 }
