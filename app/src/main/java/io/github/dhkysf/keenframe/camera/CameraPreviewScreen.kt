@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.R
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 
 @Composable
@@ -56,6 +57,8 @@ fun CameraPreviewScreen(
                 preview
             )
             awaitCancellation()
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
             Log.e("Keenframe", "Preview bind failed: ${e.javaClass.simpleName}")
             hasError = true
