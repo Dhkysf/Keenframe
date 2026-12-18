@@ -180,6 +180,9 @@ fun CameraPreviewScreen(
         uiState.guideEnabled,
         uiState.levelEnabled,
         uiState.exposureHintsEnabled,
+        uiState.subjectGuideEnabled,
+        uiState.composition,
+        uiState.isBackCamera,
         uiState.evStep,
         uiState.evMin,
         uiState.evMax
@@ -188,6 +191,9 @@ fun CameraPreviewScreen(
             guideEnabled = uiState.guideEnabled,
             levelEnabled = uiState.levelEnabled,
             exposureEnabled = uiState.exposureHintsEnabled,
+            subjectEnabled = uiState.subjectGuideEnabled,
+            composition = uiState.composition,
+            mirrorFront = !uiState.isBackCamera,
             evStep = uiState.evStep,
             evMin = uiState.evMin,
             evMax = uiState.evMax
@@ -208,8 +214,8 @@ fun CameraPreviewScreen(
         wasReady = isReady
     }
 
-    DisposableEffect(binder) {
-        onDispose { binder.shutdown() }
+    DisposableEffect(binder, guideAnalyzer) {
+        onDispose { binder.shutdown { guideAnalyzer.close() } }
     }
 
     DisposableEffect(lifecycleOwner, gravitySensor) {
@@ -316,6 +322,7 @@ fun CameraPreviewScreen(
                 guideEnabled = uiState.guideEnabled,
                 gridEnabled = uiState.gridEnabled,
                 levelEnabled = uiState.levelEnabled,
+                subjectEnabled = uiState.subjectGuideEnabled,
                 aspectRatio = uiState.aspectRatio,
                 guideState = guideState,
                 liveGravityState = gravitySensor.liveReading,

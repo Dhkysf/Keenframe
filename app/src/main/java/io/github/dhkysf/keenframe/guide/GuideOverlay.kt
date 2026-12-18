@@ -23,9 +23,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -35,6 +38,7 @@ import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.camera.CameraAspectRatio
 import io.github.dhkysf.keenframe.core.guide.Hint
 import io.github.dhkysf.keenframe.core.guide.LevelState
+import io.github.dhkysf.keenframe.core.guide.PlacementStatus
 import io.github.dhkysf.keenframe.core.guide.levelRaw
 import kotlinx.coroutines.delay
 import java.util.Locale
@@ -50,6 +54,7 @@ fun GuideOverlay(
     guideEnabled: Boolean,
     gridEnabled: Boolean,
     levelEnabled: Boolean,
+    subjectEnabled: Boolean,
     aspectRatio: CameraAspectRatio,
     guideState: GuideState,
     liveGravityState: State<GravityReading?>,
@@ -118,6 +123,51 @@ fun GuideOverlay(
                             cap = StrokeCap.Round
                         )
                     }
+                }
+            }
+
+            val box = guideState.subjectBox
+            if (subjectEnabled && box != null) {
+                val place = guideState.placement
+                val boxColor = if (place.status == PlacementStatus.ON_POINT) {
+                    accentColor
+                } else {
+                    Color.White.copy(alpha = 0.7f)
+                }
+                val l = (box.l * size.width).toFloat()
+                val t = (box.t * size.height).toFloat()
+                val r = (box.r * size.width).toFloat()
+                val b = (box.b * size.height).toFloat()
+                val radius = 8.dp.toPx()
+                drawRoundRect(
+                    color = boxColor,
+                    topLeft = Offset(l, t),
+                    size = Size(r - l, b - t),
+                    cornerRadius = CornerRadius(radius, radius),
+                    style = Stroke(width = 2.dp.toPx())
+                )
+
+                val cx = place.cx
+                val cy = place.cy
+                val tx = place.tx
+                val ty = place.ty
+                if (place.status == PlacementStatus.OFF_POINT &&
+                    cx != null && cy != null && tx != null && ty != null
+                ) {
+                    val start = Offset((cx * size.width).toFloat(), (cy * size.height).toFloat())
+                    val target = Offset((tx * size.width).toFloat(), (ty * size.height).toFloat())
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.7f),
+                        start = start,
+                        end = target,
+                        strokeWidth = 1.5.dp.toPx(),
+                        cap = StrokeCap.Round
+                    )
+                    drawCircle(
+                        color = accentColor,
+                        radius = 4.dp.toPx(),
+                        center = target
+                    )
                 }
             }
         }

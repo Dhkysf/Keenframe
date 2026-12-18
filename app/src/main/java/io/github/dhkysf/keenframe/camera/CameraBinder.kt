@@ -212,10 +212,18 @@ class CameraBinder {
         imageCapture = null
     }
 
-    fun shutdown() {
+    fun shutdown(onShutdown: (() -> Unit)? = null) {
         unbind()
-        analysisExecutor?.shutdown()
+        val exec = analysisExecutor
         analysisExecutor = null
+        if (exec != null) {
+            if (onShutdown != null) {
+                exec.execute { onShutdown() }
+            }
+            exec.shutdown()
+        } else {
+            onShutdown?.invoke()
+        }
     }
 
     fun takePhoto(
