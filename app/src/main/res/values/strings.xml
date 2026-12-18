@@ -61,4 +61,28 @@
     <string name="hint_ev_up">Too dark · tap for EV %1$s</string>
     <string name="hint_ev_down">Too bright · tap for EV %1$s</string>
     <string name="hint_ready">Looks good — shoot!</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_manual">Manual</string>
+    <string name="manual_tab_iso">ISO</string>
+    <string name="manual_tab_shutter">Shutter</string>
+    <string name="manual_tab_wb">WB</string>
+    <string name="manual_iso_value">ISO %1$d</string>
+    <string name="manual_iso_help">Higher ISO = brighter but grainier</string>
+    <string name="manual_shutter_help">Faster shutter = freezes motion, darker photo</string>
+    <string name="manual_wb_help">Pick the light you are in so colours look natural</string>
+    <string name="wb_auto">Auto</string>
+    <string name="wb_daylight">Daylight</string>
+    <string name="wb_cloudy">Cloudy</string>
+    <string name="wb_shade">Shade</string>
+    <string name="wb_incandescent">Incandescent</string>
+    <string name="wb_fluorescent">Fluorescent</string>
+    <string name="wb_twilight">Twilight</string>
+    <string name="wb_badge_auto">AWB</string>
+    <string name="wb_badge_daylight">☀</string>
+    <string name="wb_badge_cloudy">☁</string>
+    <string name="wb_badge_shade">Shade</string>
+    <string name="wb_badge_incandescent">💡</string>
+    <string name="wb_badge_fluorescent">FL</string>
+    <string name="wb_badge_twilight">🌆</string>
+    <string name="manual_not_applied">Your phone didn\'t apply this setting</string>
 </resources>

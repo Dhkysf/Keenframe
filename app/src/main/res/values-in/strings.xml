@@ -61,4 +61,28 @@
     <string name="hint_ev_up">Terlalu gelap · ketuk untuk EV %1$s</string>
     <string name="hint_ev_down">Terlalu terang · ketuk untuk EV %1$s</string>
     <string name="hint_ready">Pas! Jepret sekarang</string>
+    <string name="mode_auto">Auto</string>
+    <string name="mode_manual">Manual</string>
+    <string name="manual_tab_iso">ISO</string>
+    <string name="manual_tab_shutter">Rana</string>
+    <string name="manual_tab_wb">WB</string>
+    <string name="manual_iso_value">ISO %1$d</string>
+    <string name="manual_iso_help">ISO lebih tinggi = lebih terang tapi lebih berbintik</string>
+    <string name="manual_shutter_help">Rana lebih cepat = membekukan gerak, foto lebih gelap</string>
+    <string name="manual_wb_help">Pilih jenis cahaya di sekitar agar warna tampak alami</string>
+    <string name="wb_auto">Auto</string>
+    <string name="wb_daylight">Cahaya hari</string>
+    <string name="wb_cloudy">Mendung</string>
+    <string name="wb_shade">Teduh</string>
+    <string name="wb_incandescent">Lampu pijar</string>
+    <string name="wb_fluorescent">Neon</string>
+    <string name="wb_twilight">Senja</string>
+    <string name="wb_badge_auto">AWB</string>
+    <string name="wb_badge_daylight">☀</string>
+    <string name="wb_badge_cloudy">☁</string>
+    <string name="wb_badge_shade">Teduh</string>
+    <string name="wb_badge_incandescent">💡</string>
+    <string name="wb_badge_fluorescent">FL</string>
+    <string name="wb_badge_twilight">🌆</string>
+    <string name="manual_not_applied">Ponsel Anda tidak menerapkan pengaturan ini</string>
 </resources>

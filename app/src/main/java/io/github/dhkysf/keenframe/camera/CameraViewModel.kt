@@ -2,12 +2,17 @@ package io.github.dhkysf.keenframe.camera
 
 import android.graphics.Bitmap
 import android.net.Uri
+import android.os.SystemClock
 import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.dhkysf.keenframe.core.guide.Composition
+import io.github.dhkysf.keenframe.core.manual.isManualApplied
+import io.github.dhkysf.keenframe.core.manual.nearestStop
 import io.github.dhkysf.keenframe.settings.SettingsRepository
+import kotlin.math.roundToInt
+import kotlin.math.roundToLong
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -70,10 +75,25 @@ data class CameraUiState(
     val evMax: Double = 0.0,
     val evIndexMin: Int = 0,
     val evIndexMax: Int = 0,
-    val evIndex: Int = 0
+    val evIndex: Int = 0,
+    val supportsManual: Boolean = false,
+    val isoStops: List<Int> = emptyList(),
+    val shutterStopsNs: List<Long> = emptyList(),
+    val wbPresets: List<WbPreset> = emptyList(),
+    val isManualMode: Boolean = false,
+    val manualIso: Int = 100,
+    val manualExposureNs: Long = 16_666_667L,
+    val manualWb: WbPreset = WbPreset.AUTO,
+    val autoIso: Int? = null,
+    val autoExposureNs: Long? = null,
+    val appliedIso: Int? = null,
+    val appliedExposureNs: Long? = null,
+    val appliedAwbMode: Int? = null,
+    val manualChangeSeq: Long = 0L,
+    val manualNotApplied: Boolean = false
 ) {
     val activeFlashMode: FlashOption
-        get() = if (isBackCamera && hasFlashUnit) backFlashMode else FlashOption.OFF
+        get() = if (isBackCamera && hasFlashUnit && !isManualMode) backFlashMode else FlashOption.OFF
 }
 
 class CameraViewModel(
@@ -84,6 +104,9 @@ class CameraViewModel(
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
     private var focusRingSeq = 0L
+    @Volatile private var latestAutoIso: Int? = null
+    @Volatile private var latestAutoExposureNs: Long? = null
+    private var lastAutoPublishMs = 0L
 
     init {
         viewModelScope.launch {
@@ -106,13 +129,22 @@ class CameraViewModel(
     }
 
     fun toggleCamera() {
+        latestAutoIso = null
+        latestAutoExposureNs = null
         _uiState.update {
             it.copy(
                 isBackCamera = !it.isBackCamera,
                 zoomRatio = 1.0f,
                 evIndex = 0,
                 focusRing = null,
-                hasError = false
+                hasError = false,
+                isManualMode = false,
+                autoIso = null,
+                autoExposureNs = null,
+                appliedIso = null,
+                appliedExposureNs = null,
+                appliedAwbMode = null,
+                manualNotApplied = false
             )
         }
     }
@@ -124,7 +156,9 @@ class CameraViewModel(
                 aspectRatio = ratio,
                 zoomRatio = 1.0f,
                 focusRing = null,
-                hasError = false
+                hasError = false,
+                isManualMode = false,
+                manualNotApplied = false
             )
         }
         viewModelScope.launch {
@@ -157,7 +191,100 @@ class CameraViewModel(
                 evIndexMin = info.evIndexMin,
                 evIndexMax = info.evIndexMax,
                 evIndex = 0,
+                supportsManual = info.supportsManual,
+                isoStops = info.isoStops,
+                shutterStopsNs = info.shutterStopsNs,
+                wbPresets = info.wbPresets,
+                isManualMode = false,
+                manualNotApplied = false,
                 hasError = false
+            )
+        }
+    }
+
+    fun enterManualMode() {
+        _uiState.update { state ->
+            if (!state.supportsManual || state.isoStops.isEmpty() || state.shutterStopsNs.isEmpty()) {
+                return@update state
+            }
+            val startIso = (latestAutoIso ?: 100).toDouble()
+            val snappedIso = nearestStop(startIso, state.isoStops.map { it.toDouble() }).roundToInt()
+            val startExp = (latestAutoExposureNs ?: 16_666_667L).toDouble()
+            val snappedExp = nearestStop(startExp, state.shutterStopsNs.map { it.toDouble() }).roundToLong()
+            val defaultWb = if (WbPreset.AUTO in state.wbPresets) WbPreset.AUTO else (state.wbPresets.firstOrNull() ?: WbPreset.AUTO)
+            state.copy(
+                isManualMode = true,
+                manualIso = snappedIso,
+                manualExposureNs = snappedExp,
+                manualWb = defaultWb,
+                evIndex = 0,
+                manualChangeSeq = state.manualChangeSeq + 1L,
+                manualNotApplied = false
+            )
+        }
+    }
+
+    fun exitManualMode() {
+        _uiState.update {
+            it.copy(isManualMode = false, manualNotApplied = false)
+        }
+    }
+
+    fun setManualIso(iso: Int) {
+        _uiState.update {
+            it.copy(
+                manualIso = iso,
+                manualChangeSeq = it.manualChangeSeq + 1L,
+                manualNotApplied = false
+            )
+        }
+    }
+
+    fun setManualShutter(exposureNs: Long) {
+        _uiState.update {
+            it.copy(
+                manualExposureNs = exposureNs,
+                manualChangeSeq = it.manualChangeSeq + 1L,
+                manualNotApplied = false
+            )
+        }
+    }
+
+    fun setManualWb(wb: WbPreset) {
+        _uiState.update { it.copy(manualWb = wb) }
+    }
+
+    fun setManualNotApplied(notApplied: Boolean) {
+        _uiState.update { it.copy(manualNotApplied = notApplied) }
+    }
+
+    fun onCaptureResult(iso: Int?, exposureNs: Long?, awbMode: Int?) {
+        val current = _uiState.value
+        if (!current.isManualMode) {
+            if (iso != null) latestAutoIso = iso
+            if (exposureNs != null) latestAutoExposureNs = exposureNs
+            val now = SystemClock.elapsedRealtime()
+            if (now - lastAutoPublishMs < 150L) return
+            lastAutoPublishMs = now
+            _uiState.update {
+                it.copy(
+                    autoIso = latestAutoIso ?: it.autoIso,
+                    autoExposureNs = latestAutoExposureNs ?: it.autoExposureNs
+                )
+            }
+            return
+        }
+        _uiState.update { state ->
+            val stillBad = if (state.manualNotApplied) {
+                !isManualApplied(state.manualIso, iso, state.manualExposureNs, exposureNs)
+            } else {
+                false
+            }
+            state.copy(
+                appliedIso = iso,
+                appliedExposureNs = exposureNs,
+                appliedAwbMode = awbMode,
+                manualNotApplied = stillBad
             )
         }
     }

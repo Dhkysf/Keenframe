@@ -4,9 +4,12 @@ import android.content.ContentValues
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.hardware.camera2.CameraCaptureSession
 import android.hardware.camera2.CameraCharacteristics
-import android.hardware.camera2.CameraManager
 import android.hardware.camera2.CameraMetadata
+import android.hardware.camera2.CaptureRequest
+import android.hardware.camera2.CaptureResult
+import android.hardware.camera2.TotalCaptureResult
 import android.net.Uri
 import android.os.Build
 import android.os.SystemClock
@@ -15,7 +18,8 @@ import android.util.Log
 import android.util.Rational
 import android.util.Size
 import android.view.Surface
-import androidx.camera.camera2.interop.cameraId
+import androidx.camera.camera2.interop.applyCamera2InteropAsync
+import androidx.camera.camera2.interop.cameraCharacteristics
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
@@ -32,6 +36,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import io.github.dhkysf.keenframe.core.manual.isoStops
+import io.github.dhkysf.keenframe.core.manual.shutterStops
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
@@ -47,7 +53,11 @@ data class BoundCameraInfo(
     val evMin: Double,
     val evMax: Double,
     val evIndexMin: Int,
-    val evIndexMax: Int
+    val evIndexMax: Int,
+    val supportsManual: Boolean,
+    val isoStops: List<Int>,
+    val shutterStopsNs: List<Long>,
+    val wbPresets: List<WbPreset>
 )
 
 class CameraBinder {
@@ -66,6 +76,7 @@ class CameraBinder {
         aspectRatio: CameraAspectRatio,
         flashOption: FlashOption,
         analyzer: ImageAnalysis.Analyzer? = null,
+        onCaptureResult: ((iso: Int?, exposureNs: Long?, awbMode: Int?) -> Unit)? = null,
         onSurfaceRequest: (SurfaceRequest) -> Unit
     ): BoundCameraInfo {
         val activeProvider = provider ?: ProcessCameraProvider.awaitInstance(context.applicationContext)
@@ -145,7 +156,37 @@ class CameraBinder {
         imageAnalysis = analysis
 
         val hasFlash = boundCamera.cameraInfo.hasFlashUnit()
-        val supportsAfAuto = hasAutoFocusMode(context, boundCamera.cameraInfo.cameraId)
+        val chars = boundCamera.cameraInfo.cameraCharacteristics
+        val afModes = chars.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES)
+        val supportsAfAuto = afModes?.contains(CameraMetadata.CONTROL_AF_MODE_AUTO) == true
+        val caps = chars.get(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES)
+        val hasManualSensor = caps?.contains(CameraCharacteristics.REQUEST_AVAILABLE_CAPABILITIES_MANUAL_SENSOR) == true
+        val isoRange = chars.get(CameraCharacteristics.SENSOR_INFO_SENSITIVITY_RANGE)
+        val expRange = chars.get(CameraCharacteristics.SENSOR_INFO_EXPOSURE_TIME_RANGE)
+        val isoList = if (hasManualSensor && isoRange != null) isoStops(isoRange.lower, isoRange.upper) else emptyList()
+        val shutterList = if (hasManualSensor && expRange != null) shutterStops(expRange.lower, expRange.upper) else emptyList()
+        val awbModes = chars.get(CameraCharacteristics.CONTROL_AWB_AVAILABLE_MODES)
+        val wbList = if (awbModes != null) WbPreset.entries.filter { awbModes.contains(it.camera2Mode) } else emptyList()
+        val supportsManual = hasManualSensor && isoList.isNotEmpty() && shutterList.isNotEmpty()
+
+        if (onCaptureResult != null) {
+            boundCamera.cameraControl.applyCamera2InteropAsync {
+                repeatingCaptureCallback = object : CameraCaptureSession.CaptureCallback() {
+                    override fun onCaptureCompleted(
+                        session: CameraCaptureSession,
+                        request: CaptureRequest,
+                        result: TotalCaptureResult
+                    ) {
+                        onCaptureResult(
+                            result.get(CaptureResult.SENSOR_SENSITIVITY),
+                            result.get(CaptureResult.SENSOR_EXPOSURE_TIME),
+                            result.get(CaptureResult.CONTROL_AWB_MODE)
+                        )
+                    }
+                }
+            }
+        }
+
         setFlashMode(flashOption, enabled = isBackCamera && hasFlash)
 
         val expState = boundCamera.cameraInfo.exposureState
@@ -175,8 +216,30 @@ class CameraBinder {
             evMin = evIndexMin * evStep,
             evMax = evIndexMax * evStep,
             evIndexMin = evIndexMin,
-            evIndexMax = evIndexMax
+            evIndexMax = evIndexMax,
+            supportsManual = supportsManual,
+            isoStops = isoList,
+            shutterStopsNs = shutterList,
+            wbPresets = wbList
         )
+    }
+
+    fun applyManualSettings(iso: Int, exposureNs: Long, awbMode: Int) {
+        val activeCamera = camera ?: return
+        activeCamera.cameraControl.applyCamera2InteropAsync {
+            captureRequest[CaptureRequest.CONTROL_AE_MODE] = CameraMetadata.CONTROL_AE_MODE_OFF
+            captureRequest[CaptureRequest.SENSOR_SENSITIVITY] = iso
+            captureRequest[CaptureRequest.SENSOR_EXPOSURE_TIME] = exposureNs
+            captureRequest[CaptureRequest.SENSOR_FRAME_DURATION] = maxOf(exposureNs, 33_333_333L)
+            captureRequest[CaptureRequest.CONTROL_AWB_MODE] = awbMode
+        }
+    }
+
+    fun clearManualSettings() {
+        val activeCamera = camera ?: return
+        activeCamera.cameraControl.applyCamera2InteropAsync {
+            clearAllCaptureRequestOptions()
+        }
     }
 
     fun setFlashMode(flashOption: FlashOption, enabled: Boolean) {
@@ -279,18 +342,6 @@ private fun FlashOption.toCameraXFlashMode(): Int = when (this) {
     FlashOption.OFF -> ImageCapture.FLASH_MODE_OFF
     FlashOption.AUTO -> ImageCapture.FLASH_MODE_AUTO
     FlashOption.ON -> ImageCapture.FLASH_MODE_ON
-}
-
-private fun hasAutoFocusMode(context: Context, cameraId: String?): Boolean {
-    if (cameraId == null) return false
-    return try {
-        val manager = context.getSystemService(Context.CAMERA_SERVICE) as CameraManager
-        val chars = manager.getCameraCharacteristics(cameraId)
-        val modes = chars.get(CameraCharacteristics.CONTROL_AF_AVAILABLE_MODES) ?: return false
-        modes.contains(CameraMetadata.CONTROL_AF_MODE_AUTO)
-    } catch (_: Exception) {
-        false
-    }
 }
 
 internal fun orientationToSurfaceRotation(degrees: Int): Int = when (degrees) {

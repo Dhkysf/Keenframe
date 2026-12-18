@@ -78,6 +78,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.R
+import io.github.dhkysf.keenframe.core.manual.formatShutter
+import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.guide.GravitySensor
 import io.github.dhkysf.keenframe.guide.GuideAnalyzer
 import io.github.dhkysf.keenframe.guide.GuideConfig
@@ -162,6 +164,7 @@ fun CameraPreviewScreen(
                 aspectRatio = uiState.aspectRatio,
                 flashOption = uiState.backFlashMode,
                 analyzer = guideAnalyzer,
+                onCaptureResult = viewModel::onCaptureResult,
                 onSurfaceRequest = { request -> surfaceRequest = request }
             )
             viewModel.onCameraBound(info)
@@ -180,6 +183,7 @@ fun CameraPreviewScreen(
         uiState.guideEnabled,
         uiState.levelEnabled,
         uiState.exposureHintsEnabled,
+        uiState.isManualMode,
         uiState.subjectGuideEnabled,
         uiState.composition,
         uiState.isBackCamera,
@@ -190,7 +194,7 @@ fun CameraPreviewScreen(
         guideAnalyzer.config = GuideConfig(
             guideEnabled = uiState.guideEnabled,
             levelEnabled = uiState.levelEnabled,
-            exposureEnabled = uiState.exposureHintsEnabled,
+            exposureEnabled = uiState.exposureHintsEnabled && !uiState.isManualMode,
             subjectEnabled = uiState.subjectGuideEnabled,
             composition = uiState.composition,
             mirrorFront = !uiState.isBackCamera,
@@ -236,11 +240,52 @@ fun CameraPreviewScreen(
         }
     }
 
-    LaunchedEffect(uiState.activeFlashMode, uiState.isBackCamera, uiState.hasFlashUnit) {
+    LaunchedEffect(uiState.activeFlashMode, uiState.isBackCamera, uiState.hasFlashUnit, uiState.isManualMode) {
         binder.setFlashMode(
             flashOption = uiState.backFlashMode,
-            enabled = uiState.isBackCamera && uiState.hasFlashUnit
+            enabled = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode
         )
+    }
+
+    var wasManual by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        uiState.isManualMode,
+        uiState.manualIso,
+        uiState.manualExposureNs,
+        uiState.manualWb
+    ) {
+        if (uiState.isManualMode) {
+            wasManual = true
+            binder.applyManualSettings(
+                iso = uiState.manualIso,
+                exposureNs = uiState.manualExposureNs,
+                awbMode = uiState.manualWb.camera2Mode
+            )
+        } else if (wasManual) {
+            wasManual = false
+            binder.clearManualSettings()
+        }
+    }
+
+    LaunchedEffect(uiState.isManualMode, uiState.manualChangeSeq) {
+        if (!uiState.isManualMode) return@LaunchedEffect
+        delay(1000L)
+        val latest = viewModel.uiState.value
+        if (latest.isManualMode &&
+            !isManualApplied(
+                requestedIso = latest.manualIso,
+                actualIso = latest.appliedIso,
+                requestedExposureNs = latest.manualExposureNs,
+                actualExposureNs = latest.appliedExposureNs
+            )
+        ) {
+            viewModel.setManualNotApplied(true)
+            Log.w(
+                "Keenframe",
+                "Manual setting not applied: reqIso=${latest.manualIso} actIso=${latest.appliedIso} " +
+                    "reqExpNs=${latest.manualExposureNs} actExpNs=${latest.appliedExposureNs}"
+            )
+        }
     }
 
     LaunchedEffect(uiState.captureErrorSeq) {
@@ -374,9 +419,18 @@ fun CameraPreviewScreen(
                 .padding(horizontal = 12.dp, vertical = 8.dp)
         )
 
+        var selectedManualTab by remember { mutableStateOf(ManualTab.ISO) }
+
         BottomControlsBar(
             uiState = uiState,
             isReady = isReady,
+            selectedManualTab = selectedManualTab,
+            onSelectManualTab = { selectedManualTab = it },
+            onEnterManual = viewModel::enterManualMode,
+            onExitManual = viewModel::exitManualMode,
+            onSelectManualIso = viewModel::setManualIso,
+            onSelectManualShutter = viewModel::setManualShutter,
+            onSelectManualWb = viewModel::setManualWb,
             onResetZoom = {
                 binder.setZoomRatio(1.0f)
                 viewModel.resetZoomState()
@@ -435,7 +489,7 @@ private fun TopControlsBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (uiState.hasFlashUnit && uiState.isBackCamera) {
+        if (uiState.hasFlashUnit && uiState.isBackCamera && !uiState.isManualMode) {
             val (labelRes, cdRes) = when (uiState.backFlashMode) {
                 FlashOption.OFF -> R.string.flash_label_off to R.string.flash_off
                 FlashOption.AUTO -> R.string.flash_label_auto to R.string.flash_auto
@@ -519,6 +573,13 @@ private fun TopControlsBar(
 private fun BottomControlsBar(
     uiState: CameraUiState,
     isReady: Boolean,
+    selectedManualTab: ManualTab,
+    onSelectManualTab: (ManualTab) -> Unit,
+    onEnterManual: () -> Unit,
+    onExitManual: () -> Unit,
+    onSelectManualIso: (Int) -> Unit,
+    onSelectManualShutter: (Long) -> Unit,
+    onSelectManualWb: (WbPreset) -> Unit,
     onResetZoom: () -> Unit,
     onResetEv: () -> Unit,
     onOpenThumbnail: () -> Unit,
@@ -530,6 +591,27 @@ private fun BottomControlsBar(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        if (uiState.isManualMode) {
+            ManualPanel(
+                uiState = uiState,
+                selectedTab = selectedManualTab,
+                onSelectTab = onSelectManualTab,
+                onSelectIso = onSelectManualIso,
+                onSelectShutter = onSelectManualShutter,
+                onSelectWb = onSelectManualWb,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
+
+        if (uiState.supportsManual) {
+            ModePill(
+                isManual = uiState.isManualMode,
+                onSelectAuto = onExitManual,
+                onSelectManual = onEnterManual,
+                modifier = Modifier.padding(bottom = 12.dp)
+            )
+        }
+
         Row(
             modifier = Modifier.padding(bottom = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -542,7 +624,32 @@ private fun BottomControlsBar(
                 contentDescription = zoomCd,
                 onClick = onResetZoom
             )
-            if (uiState.evIndex != 0 && uiState.evStep > 0.0) {
+            if (uiState.isManualMode) {
+                val isoText = uiState.appliedIso?.let { "ISO $it" } ?: "ISO —"
+                val shutterText = uiState.appliedExposureNs?.let { formatShutter(it) } ?: "—"
+                val wbPreset = WbPreset.fromCamera2Mode(uiState.appliedAwbMode)
+                val wbBadge = if (wbPreset != null) stringResource(wbPreset.badgeRes) else "—"
+                Column(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(18.dp))
+                        .background(Color.Black.copy(alpha = 0.65f))
+                        .padding(horizontal = 12.dp, vertical = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = "$isoText · $shutterText · $wbBadge",
+                        color = Color.White,
+                        fontSize = 12.sp
+                    )
+                    if (uiState.manualNotApplied) {
+                        Text(
+                            text = stringResource(R.string.manual_not_applied),
+                            color = MaterialTheme.colorScheme.error,
+                            fontSize = 11.sp
+                        )
+                    }
+                }
+            } else if (uiState.evIndex != 0 && uiState.evStep > 0.0) {
                 val evFormatted = formatEv(uiState.evIndex * uiState.evStep)
                 OverlayPillButton(
                     text = stringResource(R.string.ev_badge_label, evFormatted),
