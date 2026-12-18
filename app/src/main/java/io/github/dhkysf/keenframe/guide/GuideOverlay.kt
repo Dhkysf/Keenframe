@@ -310,20 +310,29 @@ fun GuideOverlay(
             }
         }
 
+        val hintThrottle = remember { HintThrottle<ChipContent>(windowMs = 400L) }
         var shownChip by remember { mutableStateOf<ChipContent?>(null) }
-        var lastChangeMs by remember { mutableLongStateOf(0L) }
+        var throttleFlushAtMs by remember { mutableLongStateOf(0L) }
         val announcementLimiter = remember { HintAnnouncementLimiter() }
         var announcedChipText by remember { mutableStateOf<String?>(null) }
 
         LaunchedEffect(desiredChip) {
-            if (desiredChip == shownChip) return@LaunchedEffect
             val now = SystemClock.elapsedRealtime()
-            val remaining = 400L - (now - lastChangeMs)
-            if (remaining > 0L && lastChangeMs != 0L) {
-                delay(remaining)
+            shownChip = hintThrottle.offer(desiredChip, now)
+            throttleFlushAtMs = hintThrottle.nextFlushAtMs() ?: 0L
+        }
+
+        LaunchedEffect(throttleFlushAtMs) {
+            val dueAt = throttleFlushAtMs
+            if (dueAt <= 0L) return@LaunchedEffect
+            while (true) {
+                val wait = dueAt - SystemClock.elapsedRealtime()
+                if (wait <= 0L) break
+                delay(wait)
             }
-            shownChip = desiredChip
-            lastChangeMs = SystemClock.elapsedRealtime()
+            val now = SystemClock.elapsedRealtime()
+            shownChip = hintThrottle.flushIfDue(now)
+            throttleFlushAtMs = hintThrottle.nextFlushAtMs() ?: 0L
         }
 
         val currentChipText = if (targetLostSource == null) {
@@ -337,13 +346,18 @@ fun GuideOverlay(
         }
 
         LaunchedEffect(currentChipText) {
+            if (currentChipText.isNullOrBlank()) {
+                announcementLimiter.nextAnnouncement(null, SystemClock.elapsedRealtime())
+                announcedChipText = null
+                return@LaunchedEffect
+            }
             val immediate = announcementLimiter.nextAnnouncement(
                 currentChipText,
                 SystemClock.elapsedRealtime()
             )
             if (immediate != null) {
                 announcedChipText = immediate
-            } else if (!currentChipText.isNullOrBlank()) {
+            } else {
                 val wait = announcementLimiter.remainingDelayMs(SystemClock.elapsedRealtime())
                 if (wait > 0L) {
                     delay(wait)
@@ -395,8 +409,7 @@ fun GuideOverlay(
                         text = chipText,
                         hazeState = hazeState,
                         modifier = Modifier.semantics {
-                            liveRegion = LiveRegionMode.Polite
-                            announcedChipText?.let { contentDescription = it }
+                            contentDescription = chipText
                         },
                         onClick = when {
                             isEvAction -> ({ onApplyEv(evValue!!) })
@@ -429,6 +442,18 @@ fun GuideOverlay(
                     .padding(end = 12.dp)
             )
         }
+
+        val liveAnnouncement = announcedChipText.orEmpty()
+        Box(
+            modifier = Modifier
+                .size(1.dp)
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (liveAnnouncement.isNotEmpty()) {
+                        contentDescription = liveAnnouncement
+                    }
+                }
+        )
     }
 }
 
