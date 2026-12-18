@@ -96,4 +96,9 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 ## ADR-19: Gyro sign convention for target tracking
 - **Decision:** For the back camera, `turnRight = −∫wy` and `tiltDown = −∫wx` (rad/s integrated in portrait-locked device coordinates). For the front camera, both signs are flipped because the preview is mirrored and the lens faces the user. Rotation about `z` is ignored.
 - **Why:** Matches Android's right-hand rule around `+y` (up) and `+x` (right) in portrait orientation.
-- **Status:** To be confirmed by the owner's P06c phone check; if the frame moves the opposite way, the fix is isolated to `GyroTracker.kt` only.
+- **Status:** Confirmed on the POCO in P06c: frame stays on the object when turning, back and front camera.
+
+## ADR-20: A drawn frame marks the subject; Keenframe adds context
+- **Decision:** A user-drawn box ("Your frame") marks the subject, not the final crop. Keenframe builds a square photo frame around it where the subject's larger side fills `SUBJECT_FILL = 0.4` (40 % of the frame width, capped at frame size 1.0) and places the subject on the active Composition point (Thirds or Center), read at creation time. The subject centre is tracked as a second angular target and drawn as an accent dot. AI Scan boxes keep the crop meaning (Gemini already returns a full composition).
+- **Why:** Owner feedback after P06c: drawing tightly around a cup on a desk forced 2.7–3× digital zoom and cropped out all surroundings, and gyro tracking cannot see the user stepping closer (ADR-07). A subject-plus-context frame matches what people expect from drawing around what caught their eye.
+- **Revisit when:** Revisit the `0.4` fill value after more real-world shooting.

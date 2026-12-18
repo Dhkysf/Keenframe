@@ -2,7 +2,7 @@
 
 ## Current state
 
-- **Phase:** P06c Guide to frame done (code).
+- **Phase:** P06c2 "Your frame" = subject done (code).
 - **Next:** P06d Scan providers (OpenAI-compatible + Anthropic so the owner can test Scan; scene presets move there).
 
 ## Done
@@ -26,7 +26,8 @@
 - [x] P05 Manual mode (owner confirmed)
 - [x] P06 Scan core (S12/S13 validator edge cases pinned and fixed)
 - [x] P06b Scan live (code; live Scan untested because the owner's Gemini key gets 403 on generation, Google-side)
-- [x] P06c Guide to frame (code)
+- [x] P06c Guide to frame (owner confirmed tracking, hints, tap-focus/pinch, ✕ and expiry, front camera; haptics untested because the phone is in silent mode, ADR-17)
+- [x] P06c2 "Your frame" = subject, not crop (code)
 - [ ] P07 Polish
 - [ ] P08 Audit + fixes
 - [ ] P09 README + screenshots
@@ -36,7 +37,7 @@
 
 - P06b Scan UI (needs a working provider key)
 - Scan eval (PLAN §7.3)
-- P06c checklist
+- P06c2 checklist
 
 ## Known issues
 
