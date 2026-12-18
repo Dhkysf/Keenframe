@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P01 Scaffold complete.
-- **Next:** P02 Device report (spike).
+- **Phase:** P02 Device report (spike) code done.
+- **Next:** Owner sends the camera report → planner writes ADR-14 → P03 Camera basics.
 
 ## Done
 
@@ -17,7 +17,7 @@
 
 - [x] P00 Setup (owner, pushed as `5e9f3d6`)
 - [x] P01 Scaffold
-- [ ] P02 Device report (spike)
+- [x] P02 Device report (spike) (code done; awaiting owner report)
 - [ ] P03 Camera basics
 - [ ] P04 Guide engine (core)
 - [ ] P04b Live guide (app)
@@ -33,10 +33,11 @@
 ## Open manual checks (owner)
 
 - P01: Run debug APK on POCO F4 GT — dark screen shows "Keenframe — camera coming soon" (English) and "Keenframe — kamera segera hadir" (Indonesian).
+- P02: send camera report
 
 ## Known issues
 
-- P01: Run debug APK on POCO F4 GT — dark screen shows "Keenframe — camera coming soon" (English) and "Keenframe — kamera segera hadir" (Indonesian).
+- None yet.
 
 ## Backlog (not in v0.1)
 
