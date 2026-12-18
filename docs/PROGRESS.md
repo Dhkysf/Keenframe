@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P08b Audit fixes, part 2 (done).
-- **Next:** P09 README and screenshots.
+- **Phase:** P09 README and screenshots (done).
+- **Next:** P10 Release v0.1.0.
 
 ## Done
 
@@ -35,13 +35,12 @@
 - [x] P07b Polish (owner confirmed: layout, adaptive card, contrast, intro, icon; Indonesian and TalkBack not tested on the phone — owner skipped them, parity test covers the strings)
 - [x] P08 Audit (22 findings, report kept locally, git-ignored)
 - [x] P08a Audit fixes, part 1 (owner confirmed on POCO: Scan works, cancel stops fast, double tap safe, text readable on a white wall, Glass blur off/on works, hint chip keeps changing)
-- [x] P08b Audit fixes, part 2
-- [ ] P09 README + screenshots
+- [x] P08b Audit fixes, part 2 (owner confirmed: intro privacy line fits, labels unchanged)
+- [x] P09 README + screenshots
 - [ ] P10 Release v0.1.0
 
 ## Open manual checks (owner)
 
-- P08b checklist
 - P06b Scan UI (needs a working provider key)
 - Scan eval (PLAN §7.3)
 
