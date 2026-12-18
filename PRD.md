@@ -11,7 +11,7 @@
 Keenframe is an Android camera app that **coaches you while you shoot**. Most people never learn framing, horizon levelling, or exposure. Keenframe works this out with them, live, before they press the shutter:
 
 - **Live guide (on-device, offline, free):** a level indicator, a rule-of-thirds grid, subject detection with "turn left / tilt up / step back" hints, exposure hints, and a shutter ring that lights up when the shot is lined up.
-- **AI Scan (optional, cloud):** one tap sends a single downscaled frame to Google Gemini with the **user's own API key**. Gemini returns the best crop for the scene, the shooting angle, an exposure suggestion, and up to 3 short tips. Keenframe then guides the user into that frame (where to turn, how far to zoom) and lights the shutter when they are there.
+- **AI Scan (optional, cloud):** one tap sends a single downscaled frame to your choice of Gemini, OpenAI, OpenRouter or Anthropic (**bring your own key**). The model returns the best crop for the scene, the shooting angle, an exposure suggestion, and up to 3 short tips. Keenframe then guides the user into that frame (where to turn, how far to zoom) and lights the shutter when they are there.
 - **Your frame:** the user can also draw the frame they want on the viewfinder. The same guidance brings them to it, without AI.
 - **Manual mode:** ISO, shutter speed, exposure compensation, and white balance, but only on phones whose camera actually reports manual support.
 
@@ -38,7 +38,7 @@ Language: English and Indonesian UI at v0.1 (the app is meant to be universal; I
 
 ### Goals (v0.1)
 - G1. Live guide that works **offline, with no account and no key**, on any supported phone.
-- G2. AI Scan with **bring-your-own Gemini key**: no Keenframe server, no sign-up, no subscription.
+- G2. AI Scan with **your choice of Gemini, OpenAI, OpenRouter or Anthropic (bring your own key)**: no Keenframe server, no sign-up, no subscription.
 - G3. Guide-to-frame: from an AI frame or a user-drawn frame to an aligned shot, with clear directions and a ready signal.
 - G4. Honest manual mode: controls appear only when the camera supports them; otherwise the app says so.
 - G5. Privacy by default: nothing leaves the phone unless the user taps Scan.
@@ -50,7 +50,7 @@ Language: English and Indonesian UI at v0.1 (the app is meant to be universal; I
 - Video recording.
 - Pose library / pose guides (v0.2+).
 - Our own backend, accounts, cloud sync, analytics, or ads.
-- Bundling a shared Gemini key, or any paid tier.
+- Bundling a shared API key, or any paid tier.
 - Claiming "professional" results or computational-photography features (night mode, HDR stacking).
 
 ## 5. Landscape and differentiation
@@ -67,7 +67,7 @@ Checked on 2026-12-14:
 **Keenframe's differentiators**
 1. **Android-first** AI framing coach.
 2. **Offline live guide** that is useful even without AI.
-3. **BYOK Gemini**: free to use within the user's own Gemini quota, no Keenframe account.
+3. **BYOK AI Scan**: your choice of Gemini, OpenAI, OpenRouter or Anthropic (bring your own key), no Keenframe account.
 4. **Capability-honest manual mode**, based on a real device report.
 5. **Open source** with pinned tests for every rule.
 
@@ -107,7 +107,7 @@ Priority: **P0** is required for v0.1, **P1** should ship in v0.1, **P2** comes 
 - **Acceptance:** owner checklist (P05) on the POCO F4 GT.
 
 ### F5. AI Scan — P0
-- One **Scan** button. On tap: grab the current analysis frame, downscale to 1024 px on the long edge, JPEG quality 80, no EXIF/location, then send it to Gemini `generateContent` with a fixed prompt and a JSON schema.
+- One **Scan** button. On tap: grab the current analysis frame, downscale to 1024 px on the long edge, JPEG quality 80, no EXIF/location, then send it to your chosen provider (Gemini, OpenAI, OpenRouter or Anthropic) with a fixed prompt and a JSON schema.
 - Response: best crop (`frame_box_2d`), angle, scene type, EV, flash, up to 3 tips, confidence. Everything is validated and clamped in `:core` before the UI sees it (`.agents/rules/ai-scan.md`).
 - The target frame is drawn on the viewfinder. Guidance (turn / tilt / zoom / move closer) brings the user into it; it follows the phone's movement using the gyroscope. The tip card shows the tips and the scene label; low confidence says "Not sure about this one".
 - Clear error messages: no key, invalid key, quota reached, offline, timeout, blocked image, server error.
@@ -117,15 +117,15 @@ Priority: **P0** is required for v0.1, **P1** should ship in v0.1, **P2** comes 
 - Long-press and drag on the viewfinder draws a frame. It snaps to the photo's aspect ratio and uses the same guidance as F5. Works offline.
 
 ### F7. Settings and key management — P0
-- Gemini API key: paste, mask, "Test key" (tiny text-only call), remove. Link to Google AI Studio's key page. The key is encrypted with an Android Keystore key and stored only on the phone. It is never logged, exported, or put in backups.
+- Provider & API key (per provider: Gemini, OpenAI, OpenRouter, Anthropic): paste, mask, "Test key", remove. Link to Google AI Studio's key page for Gemini. The key is encrypted with an Android Keystore key and stored only on the phone. It is never logged, exported, or put in backups.
 - Model: **Fast** (default) or **Better**, plus "Custom model ID" (advanced). Defaults in ADR-08.
 - Guide toggles: grid, level, subject guide, exposure hints, haptics; composition mode.
 - About: version, licences, privacy note, link to the repo.
 
 ### F8. Onboarding and permissions — P1
-- 3 short cards: what the guide does, what Scan does (and that it sends one photo to Google with your key), privacy.
+- 3 short cards: what the guide does, what Scan does (and that it sends one photo to your chosen provider with your key), privacy.
 - Camera permission request with a clear rationale; if denied, a screen with a button to the app settings.
-- No location, microphone, contacts, or storage permissions.
+- No location, microphone, or contacts permissions (WRITE_EXTERNAL_STORAGE only with maxSdkVersion="28" on Android 8–9, ADR-15).
 
 ### F9. Localisation and accessibility — P1
 - English (default) and Indonesian strings for every UI text. AI tips come back in the app language.
@@ -138,11 +138,11 @@ Priority: **P0** is required for v0.1, **P1** should ship in v0.1, **P2** comes 
 
 ## 7. Privacy and safety policy (applies to every feature)
 
-1. Keenframe itself makes **one** kind of network request: the AI Scan / Test-key call to `generativelanguage.googleapis.com`, and only after a user tap.
+1. Keenframe itself makes **one** kind of network request: the AI Scan / Test-key call to the chosen provider (`generativelanguage.googleapis.com`, `api.openai.com`, `openrouter.ai`, or `api.anthropic.com`), and only after a user tap.
 2. The Scan image is a 1024 px JPEG without EXIF. It is never stored by Keenframe after the call.
-3. The API key never leaves the phone except in the request header to Google. Never logged; excluded from Android backups.
+3. The API key never leaves the phone except in the request header to the chosen provider. Never logged; excluded from Android backups.
 4. No analytics, crash reporting services, ads, or trackers in Keenframe's own code.
-5. Third-party disclosure: Google ML Kit's on-device APIs may send usage metrics to Google under the ML Kit terms; Gemini free-tier terms may allow Google to use submitted content to improve its products. Both are stated in onboarding and `PRIVACY.md` (wording re-checked at release, P09).
+5. Third-party disclosure: Google ML Kit's on-device APIs may send usage metrics to Google under the ML Kit terms; free AI plans (Gemini free tier, OpenRouter free models) may log or use submitted photos. Both are stated in onboarding and `PRIVACY.md` (wording re-checked at release, P09).
 6. Photos are saved only to the user's gallery.
 
 ## 8. Technical overview
@@ -162,7 +162,7 @@ Keenframe/
 
 - Kotlin, Jetpack Compose (Material 3), CameraX ≥ 1.7 with the stable Camera2Interop V2 for manual controls, `camera-compose` viewfinder.
 - ML Kit object detection (stream mode, prominent object) + face detection, bundled models.
-- Gemini REST `generateContent` over `HttpURLConnection` + kotlinx-serialization; coroutines.
+- Provider REST APIs (Gemini, OpenAI, OpenRouter, Anthropic) over `HttpURLConnection` + kotlinx-serialization; coroutines.
 - Settings in DataStore Preferences; key ciphertext encrypted with an AES-GCM key in Android Keystore.
 - `minSdk 26`, `targetSdk`/`compileSdk` ≥ 36 (Google Play requirement since 31 Aug 2026).
 - Package / applicationId: `io.github.dhkysf.keenframe`.
@@ -184,7 +184,7 @@ Keenframe/
 | Risk | Mitigation |
 |---|---|
 | Xiaomi/POCO limits Camera2 manual control for third-party apps | P02 device-report spike before building manual mode; capability-gated UI |
-| Gemini model names change (they did several times in 2026) | Model ID is a setting with presets; `MODEL_NOT_FOUND` error tells the user to pick another; presets reviewed at release |
+| Provider model names change (they did several times in 2026) | Model ID is a setting with presets; `MODEL_NOT_FOUND` error tells the user to pick another; presets reviewed at release |
 | AI frame boxes are wrong or vague | Validator clamps/defaults; confidence shown; user can redraw the frame; Scan eval before release |
 | Gyroscope drift moves the target frame over time | Target expires after 20 s or on large movement; "Scan again" button; documented limit (ADR-07) |
 | Users paste a key and hit free-tier limits | Clear `QUOTA` message with a link to AI Studio usage; Scan is optional, guide still works |

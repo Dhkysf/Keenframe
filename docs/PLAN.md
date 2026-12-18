@@ -4,7 +4,7 @@ Product scope and requirements: `PRD.md`. This file holds the build order, setup
 
 ## 1. Goal (v0.1.0)
 
-An Android camera app with an offline live guide, BYOK Gemini AI Scan with guide-to-frame, a user-drawn frame, and capability-gated manual mode. Signed APK on GitHub Releases. Tested on the owner's POCO F4 GT.
+An Android camera app with an offline live guide, AI Scan using your choice of Gemini, OpenAI, OpenRouter or Anthropic (bring your own key) with guide-to-frame, a user-drawn frame, and capability-gated manual mode. Signed APK on GitHub Releases. Tested on the owner's POCO F4 GT.
 
 ## 2. How we work
 

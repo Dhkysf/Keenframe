@@ -44,7 +44,7 @@ description: Android app rules - module boundaries, CameraX and Camera2Interop u
 - Every control has a `contentDescription`; touch targets ≥ 48 dp. TalkBack announces a new primary hint at most every 3 s.
 
 ## Permissions and lifecycle
-- `CAMERA` (runtime, with rationale + "Open settings" when permanently denied) and `INTERNET`. Nothing else.
+- `CAMERA` (runtime, with rationale + "Open settings" when permanently denied), `INTERNET`, and `WRITE_EXTERNAL_STORAGE` with `android:maxSdkVersion="28"` (ADR-15; requested at runtime only on API 26–28 on first capture). Note that ML Kit's Google transport library merges `ACCESS_NETWORK_STATE` into the manifest. Nothing else.
 - Survive rotation of the device and background/resume without leaking the camera, detectors, or sensor listeners.
 
 ## Xiaomi / HyperOS notes (POCO F4 GT)

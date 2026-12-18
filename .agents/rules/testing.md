@@ -37,4 +37,4 @@ description: Test layout, how to load the pinned JSON fixtures, tolerances, fail
 - A bug fix starts with a test (or a new pinned case via the `add-core-case` skill) that fails on the current code. Show the failing run in your reply, then the passing run.
 
 ## What the agent cannot test
-- Camera output, sensors, ML Kit on real frames, haptics, TalkBack, the real Gemini call, Xiaomi behaviour. These go into the owner checklist in your reply (see the `phone-check` skill).
+- Camera output, sensors, ML Kit on real frames, haptics, TalkBack, the real Scan API call, Xiaomi behaviour. These go into the owner checklist in your reply (see the `phone-check` skill).

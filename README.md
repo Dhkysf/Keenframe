@@ -1,6 +1,6 @@
 # Keenframe
 
-Keenframe is an Android camera app that coaches you while you shoot. It combines an offline live framing guide (level, rule-of-thirds grid, subject and exposure hints, and a ready signal) with an optional AI Scan using your own Google Gemini API key.
+Keenframe is an Android camera app that coaches you while you shoot. It combines an offline live framing guide (level, rule-of-thirds grid, subject and exposure hints, and a ready signal) with an optional AI Scan using your choice of Gemini, OpenAI, OpenRouter or Anthropic (bring your own key).
 
 > **Status:** Early development — not usable yet.
 

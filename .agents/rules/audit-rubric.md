@@ -11,8 +11,8 @@ description: Read-only audit rubric for Keenframe (privacy, key safety, camera l
 - Label every finding `Verified` (seen in code or command output) or `Suspected` (needs the phone). Give file:line, impact, and a one-line fix idea. Severity: Blocker / High / Medium / Low.
 
 ## Areas
-1. **Privacy & network:** every network call (only Gemini, only after a tap); image contents (size, EXIF, aspect crop); nothing written to disk; permissions in the merged manifest; ML Kit/Gemini disclosures present.
-2. **API key safety:** Keystore usage, IV handling, backup disabled, never logged (`Log.`, `println`, exceptions with request objects, `toString` of data classes), cleared on remove.
+1. **Privacy & network:** every network call (only the four allowed providers: `generativelanguage.googleapis.com`, `api.openai.com`, `openrouter.ai`, `api.anthropic.com` — only after a tap); image contents (size, EXIF, aspect crop); nothing written to disk; permissions in the merged manifest; ML Kit and provider free-tier disclosures present.
+2. **API key safety:** Keystore usage (per-provider aliases and DataStore keys), IV handling, backup disabled, never logged (`Log.`, `println`, exceptions with request objects, `toString` of data classes), cleared on remove.
 3. **Camera & lifecycle:** unbinding, detector close, sensor unregister, executor shutdown, `image.close()`, rotation/background/resume, front-camera mirroring.
 4. **Guide correctness:** `:core` matches the rule files; no decision logic in `:app`; coordinate mapping for each rotation and aspect ratio; hint debounce; ready edge haptic.
 5. **Scan robustness:** all error kinds reachable and shown; retry/timeout/cancel; validator used on every response; model presets in one place.

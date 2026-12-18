@@ -75,9 +75,9 @@ Input: the raw `generateContent` response JSON, device EV step and range.
 
 ## Key storage (app)
 
-- AES-256-GCM key in `AndroidKeyStore` (alias `keenframe_api_key`). Store `base64(iv)+":"+base64(ciphertext)` in DataStore Preferences.
+- AES-256-GCM key per provider in `AndroidKeyStore` and ciphertext `base64(iv)+":"+base64(ciphertext)` in DataStore Preferences (`keenframe_key`). Gemini keeps legacy alias `keenframe_api_key` and preference key `encrypted_api_key`; other providers use `keenframe_api_key_<provider>` and `encrypted_api_key_<provider>` (`openai`, `openrouter`, `anthropic`).
 - `android:allowBackup="false"` and no backup rules that include app data.
-- UI shows only the last 4 characters. "Remove key" deletes the stored value and the Keystore entry.
+- UI shows only the last 4 characters. "Remove key" deletes the stored value and the Keystore entry for that provider.
 - The key exists in memory only for the duration of a request; never in `toString()`, logs, crash text, or analytics.
 
 ## Privacy texts
