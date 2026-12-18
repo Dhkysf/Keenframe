@@ -613,29 +613,32 @@ fun CameraPreviewScreen(
         ) {
             val request = surfaceRequest
             if (request != null) {
-                CameraXViewfinder(
-                    surfaceRequest = request,
-                    implementationMode = if (uiState.glassBlurEnabled) {
-                        ImplementationMode.EMBEDDED
-                    } else {
-                        ImplementationMode.EXTERNAL
-                    },
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .then(
-                            if (uiState.glassBlurEnabled) {
-                                Modifier.hazeSource(state = hazeState)
-                            } else {
-                                Modifier
-                            }
-                        ),
-                    alignment = Alignment.Center,
-                    contentScale = ContentScale.Crop,
-                    isTapToFocusEnabled = uiState.supportsAutoFocus,
-                    onTapToFocus = viewModel::onTapToFocus,
-                    isPinchToZoomEnabled = true,
-                    onZoomRatioChanged = viewModel::onZoomRatioChanged
-                )
+                if (uiState.glassBlurEnabled) {
+                    CameraXViewfinder(
+                        surfaceRequest = request,
+                        implementationMode = ImplementationMode.EMBEDDED,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .hazeSource(state = hazeState),
+                        alignment = Alignment.Center,
+                        contentScale = ContentScale.Crop,
+                        isTapToFocusEnabled = uiState.supportsAutoFocus,
+                        onTapToFocus = viewModel::onTapToFocus,
+                        isPinchToZoomEnabled = true,
+                        onZoomRatioChanged = viewModel::onZoomRatioChanged
+                    )
+                } else {
+                    CameraXViewfinder(
+                        surfaceRequest = request,
+                        modifier = Modifier.fillMaxSize(),
+                        alignment = Alignment.Center,
+                        contentScale = ContentScale.Crop,
+                        isTapToFocusEnabled = uiState.supportsAutoFocus,
+                        onTapToFocus = viewModel::onTapToFocus,
+                        isPinchToZoomEnabled = true,
+                        onZoomRatioChanged = viewModel::onZoomRatioChanged
+                    )
+                }
             } else if (uiState.hasError) {
                 Text(
                     text = stringResource(R.string.camera_error),
