@@ -11,7 +11,7 @@ Target layout. Items marked *(Pxx)* do not exist until that milestone lands. Upd
 PRD.md  AGENTS.md  README.md  LICENSE  PRIVACY.md
 settings.gradle.kts  build.gradle.kts  gradle.properties  gradle/libs.versions.toml  gradlew  gradlew.bat
 docs/
-  PLAN.md  PROGRESS.md  DECISIONS.md
+  PLAN.md  PROGRESS.md  DECISIONS.md  icon.png (README icon)
 .agents/
   rules/   guide-engine.md  ai-scan.md  android-app.md  design.md  testing.md  project-layout.md  release-checklist.md  audit-rubric.md
   skills/  phone-check/SKILL.md  add-core-case/SKILL.md

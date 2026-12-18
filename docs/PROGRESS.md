@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P10 Release v0.1.0 (in progress — signed release APK built, waiting for owner smoke test).
-- **Next:** Owner smoke test on POCO F4 GT, then tag v0.1.0 and publish GitHub Release.
+- **Phase:** v0.1.0 released.
+- **Next:** v0.1.1 ideas.
 
 ## Done
 
@@ -14,6 +14,7 @@
 - Agent context written: `PRD.md`, `AGENTS.md`, `docs/`, `.agents/rules/`, `.agents/skills/`.
 - Audit P08: 22 findings; fixed in P08a/P08b except RR-01 (release signing and R8, moved to P10) and A6-03 (Indonesian/TalkBack phone test, owner skipped).
 - Release v0.1.0 prep (2026-12-18): re-checked OpenRouter free vision models, OpenAI/Anthropic/Gemini model & key docs, and ML Kit terms (no preset change); configured release signing and full R8, and built signed release APK.
+- v0.1.0 released 2026-12-18 (tag `v0.1.0` → `1ff0c86`, APK SHA-256 `35B4F761DB4B86101BDE8FB52640CAFF683C04D698740CF5C11B713160594088`, verified by downloading the GitHub release asset); owner smoke test passed on the POCO F4 GT; R8 fix: keep ML Kit ComponentRegistrar constructors.
 
 ## Milestones
 
@@ -38,7 +39,7 @@
 - [x] P08a Audit fixes, part 1 (owner confirmed on POCO: Scan works, cancel stops fast, double tap safe, text readable on a white wall, Glass blur off/on works, hint chip keeps changing)
 - [x] P08b Audit fixes, part 2 (owner confirmed: intro privacy line fits, labels unchanged)
 - [x] P09 README + screenshots
-- [ ] P10 Release v0.1.0 (APK built, waiting for owner smoke test)
+- [x] P10 Release v0.1.0 (released 2026-12-18, tag `v0.1.0` → `1ff0c86`, owner smoke test passed on POCO F4 GT)
 
 ## Open manual checks (owner)
 
@@ -48,6 +49,12 @@
 ## Known issues
 
 - None yet.
+
+## v0.1.1 ideas
+
+- Smaller APK (ARM-only or ABI split).
+- Make the release build fail with a clear message when `keystore.properties` is missing (today it silently builds without the release signature).
+- Indonesian and TalkBack phone test.
 
 ## Backlog (not in v0.1)
 

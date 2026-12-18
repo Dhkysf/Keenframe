@@ -81,7 +81,7 @@ Settings ─► DataStore + Keystore (key)            Diagnostics ─► Camera2
 | P07b | Polish | layout fixes (viewfinder under top bar, adaptive tip card, contrast), onboarding (F8), Indonesian complete, accessibility (F9), adaptive icon, `PRIVACY.md` | Medium | owner checklist |
 | P08 | Audit | `@audit-rubric` read-only → Adaya writes fix prompts P08a… | High | Adaya |
 | P09 | README + screenshots | real phone screenshots, install guide, key guide, privacy summary | Medium | Adaya |
-| P10 | Release v0.1.0 | `@release-checklist` | Medium | owner + Adaya (APK hash) |
+| P10 | Release v0.1.0 (done) | `@release-checklist` | Medium | owner + Adaya (APK hash) |
 
 ## 6. Owner checklists
 
