@@ -12,7 +12,10 @@ data class ScanHttpRequest(
     val url: String,
     val headers: Map<String, String>,
     val body: JsonObject?
-)
+) {
+    override fun toString(): String =
+        "ScanHttpRequest(method=$method, url=$url, headers=${headers.keys})"
+}
 
 fun buildScanRequest(
     model: String,

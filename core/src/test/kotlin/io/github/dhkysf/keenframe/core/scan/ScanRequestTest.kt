@@ -3,7 +3,9 @@ package io.github.dhkysf.keenframe.core.scan
 import io.github.dhkysf.keenframe.core.loadJson
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -59,5 +61,41 @@ class ScanRequestTest {
         val expectedHeaders = expect.getValue("headers").jsonObject.mapValues { it.value.jsonPrimitive.content }
         assertEquals(expectedHeaders, actual.headers, "$id headers")
         assertNull(actual.body, "$id body")
+    }
+
+    @Test
+    fun toStringRedactsHeadersAndBody() {
+        val secretKey = "test-secret-123"
+        val secretBody = "secret-image-body"
+        for (provider in ScanProvider.entries) {
+            val scanReq = buildScanRequest(
+                provider = provider,
+                model = provider.fast.modelId,
+                effort = provider.fast.effort,
+                apiKey = secretKey,
+                jpegBase64 = secretBody,
+                language = "English",
+                aspect = "3:4",
+                zoom = 1.0,
+                zoomMin = 1.0,
+                zoomMax = 4.0,
+                mode = "thirds"
+            )
+            val testReq = buildTestKeyRequest(
+                provider = provider,
+                model = provider.fast.modelId,
+                apiKey = secretKey
+            )
+            for (req in listOf(scanReq, testReq)) {
+                val str = req.toString()
+                assertFalse(str.contains(secretKey), "${provider.name} toString leaked key")
+                assertFalse(str.contains(secretBody), "${provider.name} toString leaked body")
+                assertTrue(str.contains(req.method), "${provider.name} toString missing method")
+                assertTrue(str.contains(req.url), "${provider.name} toString missing url")
+                for (headerKey in req.headers.keys) {
+                    assertTrue(str.contains(headerKey), "${provider.name} toString missing header $headerKey")
+                }
+            }
+        }
     }
 }
