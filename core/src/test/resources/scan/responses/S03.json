@@ -1,0 +1,15 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"scene\": \"Street\", \"subject\": \"  cyclist  \", \"scene_type\": \"sunset\", \"frame_box_2d\": [100, 200, 400, 800], \"angle\": \"low\", \"exposure_ev\": 3.5, \"tips\": [\"\", \"Wait   for the cyclist to enter the light.\", \"Lower the phone to hip height so the wheels look bigger and the background sky fills more of the frame behind.\", \"Shoot a burst.\", \"Extra tip\"], \"confidence\": 1.4}"
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ]
+}

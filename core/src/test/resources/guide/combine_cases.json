@@ -1,0 +1,180 @@
+{
+  "spec": ".agents/rules/guide-engine.md#d-combine-and-ready",
+  "cases": [
+    {
+      "id": "C01",
+      "level": {
+        "state": "TILTED",
+        "hint": "ROTATE_CW"
+      },
+      "placement": {
+        "status": "OFF_POINT",
+        "hint": "PAN_LEFT"
+      },
+      "exposure": {
+        "status": "OK",
+        "ev": 0.0
+      },
+      "expect": {
+        "aligned": false,
+        "primary": "ROTATE_CW"
+      }
+    },
+    {
+      "id": "C02",
+      "level": {
+        "state": "LEVEL",
+        "hint": null
+      },
+      "placement": {
+        "status": "CUT_OFF",
+        "hint": "STEP_BACK"
+      },
+      "exposure": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -0.6667
+      },
+      "expect": {
+        "aligned": false,
+        "primary": "STEP_BACK"
+      }
+    },
+    {
+      "id": "C03",
+      "level": {
+        "state": "LEVEL",
+        "hint": null
+      },
+      "placement": {
+        "status": "ON_POINT",
+        "hint": null
+      },
+      "exposure": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -0.6667
+      },
+      "expect": {
+        "aligned": true,
+        "primary": "EV_DOWN"
+      }
+    },
+    {
+      "id": "C04",
+      "level": {
+        "state": "FLAT",
+        "hint": null
+      },
+      "placement": {
+        "status": "NO_SUBJECT",
+        "hint": null
+      },
+      "exposure": {
+        "status": "OK",
+        "ev": 0.0
+      },
+      "expect": {
+        "aligned": true,
+        "primary": null
+      }
+    },
+    {
+      "id": "C05",
+      "level": {
+        "state": "ALMOST",
+        "hint": "ROTATE_CCW"
+      },
+      "placement": {
+        "status": "ON_POINT",
+        "hint": null
+      },
+      "exposure": {
+        "status": "OK",
+        "ev": 0.0
+      },
+      "expect": {
+        "aligned": false,
+        "primary": "ROTATE_CCW"
+      }
+    },
+    {
+      "id": "C06",
+      "level": {
+        "state": "LEVEL",
+        "hint": null
+      },
+      "placement": {
+        "status": "OFF_POINT",
+        "hint": "TILT_UP"
+      },
+      "exposure": {
+        "status": "TOO_DARK",
+        "ev": 0.6667
+      },
+      "expect": {
+        "aligned": false,
+        "primary": "TILT_UP"
+      }
+    },
+    {
+      "id": "C07",
+      "level": {
+        "state": "UNKNOWN",
+        "hint": null
+      },
+      "placement": {
+        "status": "NO_SUBJECT",
+        "hint": null
+      },
+      "exposure": {
+        "status": "UNKNOWN",
+        "ev": 0.0
+      },
+      "expect": {
+        "aligned": false,
+        "primary": null
+      }
+    }
+  ],
+  "ready_sequence": [
+    {
+      "t_ms": 0,
+      "aligned": true,
+      "ready": false
+    },
+    {
+      "t_ms": 100,
+      "aligned": true,
+      "ready": false
+    },
+    {
+      "t_ms": 200,
+      "aligned": true,
+      "ready": false
+    },
+    {
+      "t_ms": 300,
+      "aligned": true,
+      "ready": true
+    },
+    {
+      "t_ms": 350,
+      "aligned": false,
+      "ready": false
+    },
+    {
+      "t_ms": 400,
+      "aligned": true,
+      "ready": false
+    },
+    {
+      "t_ms": 650,
+      "aligned": true,
+      "ready": false
+    },
+    {
+      "t_ms": 700,
+      "aligned": true,
+      "ready": true
+    }
+  ]
+}

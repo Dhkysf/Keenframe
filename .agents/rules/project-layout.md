@@ -1,0 +1,38 @@
+---
+trigger: model_decision
+description: Directory tree of the repository and where each kind of code lives. Read when adding, moving, or looking for files.
+---
+
+# Project Layout
+
+Target layout. Items marked *(Pxx)* do not exist until that milestone lands. Update this file whenever files are added, moved, or removed.
+
+```
+PRD.md  AGENTS.md  README.md  LICENSE  PRIVACY.md (P07)
+settings.gradle.kts  build.gradle.kts  gradle.properties  gradle/libs.versions.toml  gradlew  gradlew.bat
+docs/
+  PLAN.md  PROGRESS.md  DECISIONS.md
+.agents/
+  rules/   guide-engine.md  ai-scan.md  android-app.md  testing.md  project-layout.md  release-checklist.md  audit-rubric.md
+  skills/  phone-check/SKILL.md  add-core-case/SKILL.md
+core/                                   (P01)
+  build.gradle.kts
+  src/main/kotlin/io/github/dhkysf/keenframe/core/
+    guide/   GuideConstants.kt  Level.kt  Placement.kt  Exposure.kt  Combine.kt  TargetFrame.kt   (P04, P06)
+    scan/    ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ScenePresets.kt  ModelPresets.kt  (P06)
+  src/test/kotlin/io/github/dhkysf/keenframe/core/...
+  src/test/resources/
+    guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
+    scan/   target_cases.json  request_golden.json  expected.json  error_cases.json  equivalent_exposure_cases.json
+            responses/S01.json ... S11.json
+    README.md
+app/                                    (P00 wizard, reshaped in P01)
+  build.gradle.kts
+  src/main/AndroidManifest.xml
+  src/main/java/io/github/dhkysf/keenframe/
+    MainActivity.kt  KeenframeApp.kt (if needed)
+    camera/  guide/  scan/  settings/  diagnostics/  ui/
+  src/main/res/  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07)
+```
+
+Git-ignored: `local.properties`, `keystore.properties`, `*.jks`, `*.keystore`, `.gradle/`, `build/`, `.idea/` (except shared code style if any), `.codegraph/`, `AUDIT.md`, `RELEASE_NOTES_*.md`, `captures/`.

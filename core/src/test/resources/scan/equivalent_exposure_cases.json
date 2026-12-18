@@ -1,0 +1,87 @@
+{
+  "spec": ".agents/rules/ai-scan.md#scene-presets",
+  "note": "Times in seconds; in code use nanoseconds (Long). evDelta = log2(isoNeeded/isoUsed): positive = photo darker than auto, negative = brighter. Python round() is half-to-even on ISO; none of these cases hit .5.",
+  "tolerance": 0.01,
+  "cases": [
+    {
+      "id": "X01",
+      "desc": "action preset, ISO capped",
+      "autoIso": 400,
+      "autoTimeS": 0.016666666666666666,
+      "targetTimeS": 0.002,
+      "isoRange": [
+        100,
+        3200
+      ],
+      "expect": {
+        "iso": 3200,
+        "timeS": 0.002,
+        "evDelta": 0.06
+      }
+    },
+    {
+      "id": "X02",
+      "desc": "action preset, fits",
+      "autoIso": 100,
+      "autoTimeS": 0.03333333333333333,
+      "targetTimeS": 0.002,
+      "isoRange": [
+        100,
+        3200
+      ],
+      "expect": {
+        "iso": 1667,
+        "timeS": 0.002,
+        "evDelta": 0.0
+      }
+    },
+    {
+      "id": "X03",
+      "desc": "night preset, slower shutter lowers ISO",
+      "autoIso": 3200,
+      "autoTimeS": 0.03333333333333333,
+      "targetTimeS": 0.06666666666666667,
+      "isoRange": [
+        100,
+        3200
+      ],
+      "expect": {
+        "iso": 1600,
+        "timeS": 0.06666666666666667,
+        "evDelta": 0.0
+      }
+    },
+    {
+      "id": "X04",
+      "desc": "very bright, ISO floor -> 2 EV brighter",
+      "autoIso": 50,
+      "autoTimeS": 0.001,
+      "targetTimeS": 0.002,
+      "isoRange": [
+        100,
+        3200
+      ],
+      "expect": {
+        "iso": 100,
+        "timeS": 0.002,
+        "evDelta": -2.0
+      }
+    },
+    {
+      "id": "X05",
+      "desc": "same shutter = same ISO",
+      "autoIso": 800,
+      "autoTimeS": 0.01,
+      "targetTimeS": 0.01,
+      "isoRange": [
+        100,
+        6400
+      ],
+      "expect": {
+        "iso": 800,
+        "timeS": 0.01,
+        "evDelta": 0.0
+      }
+    }
+  ]
+}

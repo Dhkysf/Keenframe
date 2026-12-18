@@ -1,0 +1,255 @@
+{
+  "spec": ".agents/rules/guide-engine.md#b-subject-placement",
+  "tolerance": 0.001,
+  "cases": [
+    {
+      "id": "P01",
+      "box": [
+        0.45,
+        0.4,
+        0.55,
+        0.6
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.02,
+        "cx": 0.5,
+        "cy": 0.5,
+        "status": "TOO_SMALL",
+        "hint": "MOVE_CLOSER"
+      }
+    },
+    {
+      "id": "P02",
+      "box": [
+        0.4,
+        0.35,
+        0.6,
+        0.65
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.06,
+        "cx": 0.5,
+        "cy": 0.5,
+        "tx": 0.3333,
+        "ty": 0.3333,
+        "dx": -0.1667,
+        "dy": -0.1667,
+        "status": "OFF_POINT",
+        "hint": "PAN_RIGHT"
+      }
+    },
+    {
+      "id": "P03",
+      "box": [
+        0.25,
+        0.2,
+        0.42,
+        0.45
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.0425,
+        "cx": 0.335,
+        "cy": 0.325,
+        "tx": 0.3333,
+        "ty": 0.3333,
+        "dx": -0.0017,
+        "dy": 0.0083,
+        "status": "ON_POINT",
+        "hint": null
+      }
+    },
+    {
+      "id": "P04",
+      "box": [
+        0.55,
+        0.55,
+        0.75,
+        0.85
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.06,
+        "cx": 0.65,
+        "cy": 0.7,
+        "tx": 0.6667,
+        "ty": 0.6667,
+        "dx": 0.0167,
+        "dy": -0.0333,
+        "status": "ON_POINT",
+        "hint": null
+      }
+    },
+    {
+      "id": "P05",
+      "box": [
+        0.1,
+        0.5,
+        0.3,
+        0.7
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.04,
+        "cx": 0.2,
+        "cy": 0.6,
+        "tx": 0.3333,
+        "ty": 0.6667,
+        "dx": 0.1333,
+        "dy": 0.0667,
+        "status": "OFF_POINT",
+        "hint": "PAN_LEFT"
+      }
+    },
+    {
+      "id": "P06",
+      "box": [
+        0.25,
+        0.02,
+        0.42,
+        0.25
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.0391,
+        "cx": 0.335,
+        "cy": 0.135,
+        "tx": 0.3333,
+        "ty": 0.3333,
+        "dx": -0.0017,
+        "dy": 0.1983,
+        "status": "OFF_POINT",
+        "hint": "TILT_UP"
+      }
+    },
+    {
+      "id": "P07",
+      "box": [
+        0.2,
+        0.3,
+        0.75,
+        0.7
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.22,
+        "cx": 0.475,
+        "cy": 0.5,
+        "tx": 0.5,
+        "ty": 0.3333,
+        "dx": 0.025,
+        "dy": -0.1667,
+        "status": "OFF_POINT",
+        "hint": "TILT_DOWN"
+      }
+    },
+    {
+      "id": "P08",
+      "box": [
+        0.3,
+        0.15,
+        0.5,
+        0.9
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.15,
+        "cx": 0.4,
+        "cy": 0.525,
+        "tx": 0.3333,
+        "ty": 0.5,
+        "dx": -0.0667,
+        "dy": -0.025,
+        "status": "OFF_POINT",
+        "hint": "PAN_RIGHT"
+      }
+    },
+    {
+      "id": "P09",
+      "box": [
+        0.0,
+        0.2,
+        0.5,
+        0.8
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.3,
+        "cx": 0.25,
+        "cy": 0.5,
+        "status": "CUT_OFF",
+        "hint": "STEP_BACK"
+      }
+    },
+    {
+      "id": "P10",
+      "box": [
+        0.05,
+        0.05,
+        0.95,
+        0.8
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.675,
+        "cx": 0.5,
+        "cy": 0.425,
+        "status": "TOO_BIG",
+        "hint": "STEP_BACK"
+      }
+    },
+    {
+      "id": "P11",
+      "box": null,
+      "mode": "THIRDS",
+      "expect": {
+        "status": "NO_SUBJECT",
+        "hint": null
+      }
+    },
+    {
+      "id": "P12",
+      "box": [
+        0.1,
+        0.5,
+        0.3,
+        0.7
+      ],
+      "mode": "CENTER",
+      "expect": {
+        "area": 0.04,
+        "cx": 0.2,
+        "cy": 0.6,
+        "tx": 0.5,
+        "ty": 0.5,
+        "dx": 0.3,
+        "dy": -0.1,
+        "status": "OFF_POINT",
+        "hint": "PAN_LEFT"
+      }
+    },
+    {
+      "id": "P13",
+      "box": [
+        0.62,
+        0.1,
+        0.8,
+        0.4
+      ],
+      "mode": "THIRDS",
+      "expect": {
+        "area": 0.054,
+        "cx": 0.71,
+        "cy": 0.25,
+        "tx": 0.6667,
+        "ty": 0.3333,
+        "dx": -0.0433,
+        "dy": 0.0833,
+        "status": "OFF_POINT",
+        "hint": "TILT_UP"
+      }
+    }
+  ]
+}

@@ -1,0 +1,211 @@
+{
+  "spec": ".agents/rules/ai-scan.md#response-validation",
+  "device": {
+    "evStep": "1/6",
+    "evRange": [
+      -2.0,
+      2.0
+    ]
+  },
+  "tolerance": 0.001,
+  "cases": {
+    "S01": {
+      "desc": "valid response",
+      "expect": {
+        "ok": true,
+        "frame": [
+          0.55,
+          0.3,
+          0.85,
+          0.6
+        ],
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.82,
+        "subject": "red boat",
+        "warnings": []
+      }
+    },
+    "S02": {
+      "desc": "thought part is skipped",
+      "expect": {
+        "ok": true,
+        "frame": [
+          0.55,
+          0.3,
+          0.85,
+          0.6
+        ],
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.82,
+        "subject": "red boat",
+        "warnings": []
+      }
+    },
+    "S03": {
+      "desc": "messy values are clamped/defaulted",
+      "expect": {
+        "ok": true,
+        "frame": [
+          0.2,
+          0.0,
+          0.8,
+          0.6
+        ],
+        "angle": "eye_level",
+        "sceneType": "general",
+        "flash": "auto",
+        "ev": 2.0,
+        "tips": [
+          "Wait for the cyclist to enter the light.",
+          "Lower the phone to hip height so the wheels look bigger and the background sky fills more…",
+          "Shoot a burst."
+        ],
+        "confidence": 1.0,
+        "subject": "cyclist",
+        "warnings": [
+          "BAD_ANGLE",
+          "BAD_SCENE"
+        ]
+      }
+    },
+    "S04": {
+      "desc": "inverted box, low confidence",
+      "expect": {
+        "ok": true,
+        "frame": null,
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.2,
+        "subject": "red boat",
+        "warnings": [
+          "BAD_BOX",
+          "LOW_CONFIDENCE"
+        ]
+      }
+    },
+    "S05": {
+      "desc": "full-frame box = keep framing",
+      "expect": {
+        "ok": true,
+        "frame": null,
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.82,
+        "subject": "red boat",
+        "warnings": [
+          "KEEP_FRAMING"
+        ]
+      }
+    },
+    "S06": {
+      "desc": "not JSON",
+      "expect": {
+        "ok": false,
+        "error": "BAD_JSON"
+      }
+    },
+    "S07": {
+      "desc": "finishReason SAFETY",
+      "expect": {
+        "ok": false,
+        "error": "BLOCKED"
+      }
+    },
+    "S08": {
+      "desc": "prompt blocked",
+      "expect": {
+        "ok": false,
+        "error": "BLOCKED"
+      }
+    },
+    "S09": {
+      "desc": "no candidates",
+      "expect": {
+        "ok": false,
+        "error": "EMPTY"
+      }
+    },
+    "S10": {
+      "desc": "tiny box is expanded to 0.1",
+      "expect": {
+        "ok": true,
+        "frame": [
+          0.44,
+          0.44,
+          0.54,
+          0.54
+        ],
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.82,
+        "subject": "red boat",
+        "warnings": [
+          "BOX_TOO_SMALL"
+        ]
+      }
+    },
+    "S11": {
+      "desc": "box with wrong length, ev as string",
+      "expect": {
+        "ok": true,
+        "frame": null,
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": 0.0,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.82,
+        "subject": "red boat",
+        "warnings": [
+          "BAD_BOX",
+          "BAD_EV"
+        ]
+      }
+    }
+  },
+  "ev_with_step_1_3": {
+    "S01": -0.6667,
+    "S03": 2.0
+  }
+}

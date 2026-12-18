@@ -1,0 +1,86 @@
+{
+  "spec": ".agents/rules/ai-scan.md#errors",
+  "cases": [
+    {
+      "http": 400,
+      "body": {
+        "error": {
+          "code": 400,
+          "status": "INVALID_ARGUMENT",
+          "details": [
+            {
+              "reason": "API_KEY_INVALID"
+            }
+          ]
+        }
+      },
+      "expect": "KEY_INVALID"
+    },
+    {
+      "http": 400,
+      "body": {
+        "error": {
+          "code": 400,
+          "status": "INVALID_ARGUMENT",
+          "message": "Invalid JSON payload"
+        }
+      },
+      "expect": "BAD_REQUEST"
+    },
+    {
+      "http": 403,
+      "body": {
+        "error": {
+          "code": 403,
+          "status": "PERMISSION_DENIED"
+        }
+      },
+      "expect": "KEY_REJECTED"
+    },
+    {
+      "http": 404,
+      "body": {
+        "error": {
+          "code": 404,
+          "status": "NOT_FOUND"
+        }
+      },
+      "expect": "MODEL_NOT_FOUND"
+    },
+    {
+      "http": 429,
+      "body": {
+        "error": {
+          "code": 429,
+          "status": "RESOURCE_EXHAUSTED"
+        }
+      },
+      "expect": "QUOTA"
+    },
+    {
+      "http": 500,
+      "body": null,
+      "expect": "SERVER"
+    },
+    {
+      "http": 503,
+      "body": null,
+      "expect": "SERVER"
+    },
+    {
+      "http": "OFFLINE",
+      "body": null,
+      "expect": "OFFLINE"
+    },
+    {
+      "http": "TIMEOUT",
+      "body": null,
+      "expect": "TIMEOUT"
+    },
+    {
+      "http": 418,
+      "body": null,
+      "expect": "UNKNOWN"
+    }
+  ]
+}

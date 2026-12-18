@@ -1,0 +1,15 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "{\"scene\": \"Harbour at sunset with a red boat\", \"subject\": \"red boat\", \"scene_type\": \"landscape\", \"frame_box_2d\": [600, 300, 200, 700], \"angle\": \"eye_level\", \"exposure_ev\": -0.5, \"flash\": \"off\", \"tips\": [\"Put the boat on the right third.\", \"Keep the horizon straight.\", \"Expose for the sky.\"], \"confidence\": 0.2}"
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ]
+}

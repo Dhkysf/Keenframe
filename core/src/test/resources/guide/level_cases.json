@@ -1,0 +1,238 @@
+{
+  "spec": ".agents/rules/guide-engine.md#a-level",
+  "tolerance_deg": 0.01,
+  "cases": [
+    {
+      "id": "L01",
+      "desc": "upright portrait",
+      "gravity": [
+        0.0,
+        9.81,
+        0.0
+      ],
+      "expect": {
+        "roll": 0.0,
+        "orientation": 0,
+        "deviation": 0.0,
+        "pitch": 0.0,
+        "state": "LEVEL",
+        "hint": null
+      }
+    },
+    {
+      "id": "L02",
+      "desc": "rotated 3 deg clockwise",
+      "gravity": [
+        -0.5134,
+        9.7966,
+        0.0
+      ],
+      "expect": {
+        "roll": 3.0,
+        "orientation": 0,
+        "deviation": 3.0,
+        "pitch": 0.0,
+        "state": "ALMOST",
+        "hint": "ROTATE_CCW"
+      }
+    },
+    {
+      "id": "L03",
+      "desc": "rotated 10 deg counter-clockwise",
+      "gravity": [
+        1.7035,
+        9.661,
+        0.0
+      ],
+      "expect": {
+        "roll": -10.0,
+        "orientation": 0,
+        "deviation": -10.0,
+        "pitch": 0.0,
+        "state": "TILTED",
+        "hint": "ROTATE_CW"
+      }
+    },
+    {
+      "id": "L04",
+      "desc": "landscape (rotated 90 cw), level",
+      "gravity": [
+        -9.81,
+        0.0,
+        0.0
+      ],
+      "expect": {
+        "roll": 90.0,
+        "orientation": 90,
+        "deviation": 0.0,
+        "pitch": 0.0,
+        "state": "LEVEL",
+        "hint": null
+      }
+    },
+    {
+      "id": "L05",
+      "desc": "landscape -90 plus 2.5 deg cw",
+      "gravity": [
+        9.8007,
+        0.4279,
+        0.0
+      ],
+      "expect": {
+        "roll": -87.5,
+        "orientation": -90,
+        "deviation": 2.5,
+        "pitch": 0.0,
+        "state": "ALMOST",
+        "hint": "ROTATE_CCW"
+      }
+    },
+    {
+      "id": "L06",
+      "desc": "upside down portrait, 1 deg ccw",
+      "gravity": [
+        -0.1712,
+        -9.8085,
+        0.0
+      ],
+      "expect": {
+        "roll": 179.0,
+        "orientation": 180,
+        "deviation": -1.0,
+        "pitch": 0.0,
+        "state": "LEVEL",
+        "hint": null
+      }
+    },
+    {
+      "id": "L07",
+      "desc": "flat on a table, screen up",
+      "gravity": [
+        0.0,
+        0.0,
+        9.81
+      ],
+      "expect": {
+        "state": "FLAT",
+        "pitch": 90.0,
+        "hint": null
+      }
+    },
+    {
+      "id": "L08",
+      "desc": "pitched 30 deg, rolled 1 deg cw",
+      "gravity": [
+        -0.1483,
+        8.4944,
+        4.905
+      ],
+      "expect": {
+        "roll": 1.0,
+        "orientation": 0,
+        "deviation": 1.0,
+        "pitch": 30.0,
+        "state": "LEVEL",
+        "hint": null
+      }
+    },
+    {
+      "id": "L09",
+      "desc": "pitched 65 deg (overhead)",
+      "gravity": [
+        -0.3613,
+        4.1301,
+        8.8909
+      ],
+      "expect": {
+        "state": "FLAT",
+        "pitch": 65.0,
+        "hint": null
+      }
+    },
+    {
+      "id": "L10",
+      "desc": "free fall / no data",
+      "gravity": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "expect": {
+        "state": "UNKNOWN",
+        "hint": null
+      }
+    }
+  ],
+  "hysteresis_sequence": [
+    {
+      "gravity": [
+        -0.1712,
+        9.8085,
+        0.0
+      ],
+      "deviation": 1.0,
+      "state": "LEVEL",
+      "hint": null
+    },
+    {
+      "gravity": [
+        -0.3081,
+        9.8052,
+        0.0
+      ],
+      "deviation": 1.8,
+      "state": "LEVEL",
+      "hint": null
+    },
+    {
+      "gravity": [
+        -0.3595,
+        9.8034,
+        0.0
+      ],
+      "deviation": 2.1,
+      "state": "ALMOST",
+      "hint": "ROTATE_CCW"
+    },
+    {
+      "gravity": [
+        -0.3081,
+        9.8052,
+        0.0
+      ],
+      "deviation": 1.8,
+      "state": "ALMOST",
+      "hint": "ROTATE_CCW"
+    },
+    {
+      "gravity": [
+        -0.2397,
+        9.8071,
+        0.0
+      ],
+      "deviation": 1.4,
+      "state": "LEVEL",
+      "hint": null
+    },
+    {
+      "gravity": [
+        -0.7697,
+        9.7798,
+        0.0
+      ],
+      "deviation": 4.5,
+      "state": "TILTED",
+      "hint": "ROTATE_CCW"
+    },
+    {
+      "gravity": [
+        0.3424,
+        9.804,
+        0.0
+      ],
+      "deviation": -2.0,
+      "state": "ALMOST",
+      "hint": "ROTATE_CW"
+    }
+  ]
+}

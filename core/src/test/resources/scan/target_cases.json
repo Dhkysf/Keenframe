@@ -1,0 +1,283 @@
+{
+  "spec": ".agents/rules/guide-engine.md#e-target-frame",
+  "fov": {
+    "hfov1": 53.0,
+    "vfov1": 67.3,
+    "note": "Displayed-frame FOV at zoom 1.0 for a 26 mm-equivalent 4:3 main camera held in portrait (POCO F4 GT class)."
+  },
+  "tolerance": 0.001,
+  "tolerance_deg": 0.01,
+  "square_box": [
+    {
+      "in": [
+        0.9,
+        0.1,
+        1.0,
+        0.5
+      ],
+      "out": [
+        0.6,
+        0.1,
+        1.0,
+        0.5
+      ]
+    },
+    {
+      "in": [
+        0.47,
+        0.47,
+        0.53,
+        0.53
+      ],
+      "out": [
+        0.45,
+        0.45,
+        0.55,
+        0.55
+      ]
+    },
+    {
+      "in": [
+        0.2,
+        0.0,
+        0.8,
+        0.3
+      ],
+      "out": [
+        0.2,
+        0.0,
+        0.8,
+        0.6
+      ]
+    },
+    {
+      "in": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "out": [
+        0.0,
+        0.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "in": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ],
+      "out": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ]
+    }
+  ],
+  "cases": [
+    {
+      "id": "T01",
+      "desc": "new target right of centre, zoom 1",
+      "box": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ],
+      "createZoom": 1.0,
+      "turnRightDeg": 0,
+      "tiltDownDeg": 0,
+      "zoom": 1.0,
+      "zoomRange": [
+        1.0,
+        10.0
+      ],
+      "expectTarget": {
+        "yaw": 11.279,
+        "pitch": -3.808,
+        "half": 8.507
+      },
+      "expect": {
+        "cx": 0.7,
+        "cy": 0.45,
+        "size": 0.3,
+        "zoomNeeded": 3.333,
+        "zoomTarget": 3.333,
+        "hint": "PAN_RIGHT",
+        "aligned": false
+      }
+    },
+    {
+      "id": "T02",
+      "desc": "phone turned onto the target, still zoom 1",
+      "box": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ],
+      "createZoom": 1.0,
+      "turnRightDeg": 11.279,
+      "tiltDownDeg": -3.808,
+      "zoom": 1.0,
+      "zoomRange": [
+        1.0,
+        10.0
+      ],
+      "expect": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "size": 0.3,
+        "zoomNeeded": 3.333,
+        "zoomTarget": 3.333,
+        "hint": "ZOOM_IN",
+        "aligned": false
+      }
+    },
+    {
+      "id": "T03",
+      "desc": "on target and zoomed to zoomTarget",
+      "box": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ],
+      "createZoom": 1.0,
+      "turnRightDeg": 11.279,
+      "tiltDownDeg": -3.808,
+      "zoom": 3.333,
+      "zoomRange": [
+        1.0,
+        10.0
+      ],
+      "expect": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "size": 0.9999,
+        "zoomNeeded": 3.333,
+        "zoomTarget": 3.333,
+        "hint": null,
+        "aligned": true
+      }
+    },
+    {
+      "id": "T04",
+      "desc": "on target, zoom 2.0 (not enough)",
+      "box": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ],
+      "createZoom": 1.0,
+      "turnRightDeg": 11.279,
+      "tiltDownDeg": -3.808,
+      "zoom": 2.0,
+      "zoomRange": [
+        1.0,
+        10.0
+      ],
+      "expect": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "size": 0.6,
+        "zoomNeeded": 3.333,
+        "zoomTarget": 3.333,
+        "hint": "ZOOM_IN",
+        "aligned": false
+      }
+    },
+    {
+      "id": "T05",
+      "desc": "turned 5 deg too far right",
+      "box": [
+        0.55,
+        0.3,
+        0.85,
+        0.6
+      ],
+      "createZoom": 1.0,
+      "turnRightDeg": 16.279,
+      "tiltDownDeg": -3.808,
+      "zoom": 1.0,
+      "zoomRange": [
+        1.0,
+        10.0
+      ],
+      "expect": {
+        "cx": 0.4123,
+        "cy": 0.5,
+        "size": 0.3,
+        "zoomNeeded": 3.333,
+        "zoomTarget": 3.333,
+        "hint": "PAN_LEFT",
+        "aligned": false
+      }
+    },
+    {
+      "id": "T06",
+      "desc": "tiny centred target needs zoom beyond max 8",
+      "box": [
+        0.45,
+        0.45,
+        0.55,
+        0.55
+      ],
+      "createZoom": 1.0,
+      "turnRightDeg": 0,
+      "tiltDownDeg": 0,
+      "zoom": 8.0,
+      "zoomRange": [
+        1.0,
+        8.0
+      ],
+      "expect": {
+        "cx": 0.5,
+        "cy": 0.5,
+        "size": 0.8,
+        "zoomNeeded": 10.0,
+        "zoomTarget": 8.0,
+        "hint": "MOVE_CLOSER",
+        "aligned": false
+      }
+    },
+    {
+      "id": "T07",
+      "desc": "target drawn at zoom 2, shown at zoom 1 (below centre)",
+      "box": [
+        0.35,
+        0.6,
+        0.55,
+        0.8
+      ],
+      "createZoom": 2.0,
+      "turnRightDeg": 0,
+      "tiltDownDeg": 0,
+      "zoom": 1.0,
+      "zoomRange": [
+        1.0,
+        10.0
+      ],
+      "expectTarget": {
+        "yaw": -1.428,
+        "pitch": 7.583,
+        "half": 2.854
+      },
+      "expect": {
+        "cx": 0.475,
+        "cy": 0.6,
+        "size": 0.1,
+        "zoomNeeded": 10.0,
+        "zoomTarget": 10.0,
+        "hint": "TILT_DOWN",
+        "aligned": false
+      }
+    }
+  ]
+}

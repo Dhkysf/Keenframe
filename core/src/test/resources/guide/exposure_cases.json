@@ -1,0 +1,258 @@
+{
+  "spec": ".agents/rules/guide-engine.md#c-exposure",
+  "note": "bins = sparse [luma, count] pairs; all other bins are 0. evStep is rounded to 6 decimals: use the exact fraction (1/6, 1/3) in code.",
+  "tolerance": 0.001,
+  "cases": [
+    {
+      "id": "E01",
+      "bins": [
+        [
+          128,
+          10000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "OK",
+        "ev": 0.0,
+        "clipped": 0.0,
+        "crushed": 0.0,
+        "mean": 128.0
+      }
+    },
+    {
+      "id": "E02",
+      "bins": [
+        [
+          255,
+          500
+        ],
+        [
+          140,
+          9500
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -0.6667,
+        "clipped": 0.05,
+        "crushed": 0.0,
+        "mean": 145.75
+      }
+    },
+    {
+      "id": "E03",
+      "bins": [
+        [
+          252,
+          1000
+        ],
+        [
+          128,
+          9000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -1.3333,
+        "clipped": 0.1,
+        "crushed": 0.0,
+        "mean": 140.4
+      }
+    },
+    {
+      "id": "E04",
+      "bins": [
+        [
+          2,
+          3000
+        ],
+        [
+          120,
+          7000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "SHADOWS_CRUSHED",
+        "ev": 0.6667,
+        "clipped": 0.0,
+        "crushed": 0.3,
+        "mean": 84.6
+      }
+    },
+    {
+      "id": "E05",
+      "bins": [
+        [
+          0,
+          5000
+        ],
+        [
+          100,
+          5000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "SHADOWS_CRUSHED",
+        "ev": 1.3333,
+        "clipped": 0.0,
+        "crushed": 0.5,
+        "mean": 50.0
+      }
+    },
+    {
+      "id": "E06",
+      "bins": [
+        [
+          40,
+          10000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "TOO_DARK",
+        "ev": 0.6667,
+        "clipped": 0.0,
+        "crushed": 0.0,
+        "mean": 40.0
+      }
+    },
+    {
+      "id": "E07",
+      "bins": [
+        [
+          210,
+          10000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "TOO_BRIGHT",
+        "ev": -0.6667,
+        "clipped": 0.0,
+        "crushed": 0.0,
+        "mean": 210.0
+      }
+    },
+    {
+      "id": "E08",
+      "bins": [
+        [
+          252,
+          1000
+        ],
+        [
+          128,
+          9000
+        ]
+      ],
+      "evStep": 0.333333,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -1.3333,
+        "clipped": 0.1,
+        "crushed": 0.0,
+        "mean": 140.4
+      }
+    },
+    {
+      "id": "E09",
+      "bins": [
+        [
+          255,
+          500
+        ],
+        [
+          140,
+          9500
+        ]
+      ],
+      "evStep": 0.5,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -0.5,
+        "clipped": 0.05,
+        "crushed": 0.0,
+        "mean": 145.75
+      }
+    },
+    {
+      "id": "E10",
+      "bins": [
+        [
+          252,
+          1000
+        ],
+        [
+          128,
+          9000
+        ]
+      ],
+      "evStep": 0.166667,
+      "evRange": [
+        -1,
+        1
+      ],
+      "expect": {
+        "status": "HIGHLIGHTS_CLIPPED",
+        "ev": -1.0,
+        "clipped": 0.1,
+        "crushed": 0.0,
+        "mean": 140.4
+      }
+    },
+    {
+      "id": "E11",
+      "bins": [],
+      "evStep": 0.166667,
+      "evRange": [
+        -2,
+        2
+      ],
+      "expect": {
+        "status": "UNKNOWN",
+        "ev": 0.0
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "candidates": [
+    {
+      "content": {
+        "role": "model",
+        "parts": [
+          {
+            "text": "Sure! Here is my advice: move left."
+          }
+        ]
+      },
+      "finishReason": "STOP"
+    }
+  ]
+}

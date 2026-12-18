@@ -1,0 +1,283 @@
+{
+  "spec": ".agents/rules/ai-scan.md#request",
+  "note": "Compare parsed JSON (not text). <API_KEY> and <BASE64_JPEG> are placeholders the test passes in. Zoom values are formatted with 1 decimal (Locale.ROOT).",
+  "cases": [
+    {
+      "id": "R01",
+      "input": {
+        "model": "gemini-3.5-flash-lite",
+        "thinkingLevel": "minimal",
+        "language": "English",
+        "aspect": "3:4",
+        "zoom": 1.0,
+        "zoomMin": 1.0,
+        "zoomMax": 10.0,
+        "mode": "thirds"
+      },
+      "expect": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
+        "headers": {
+          "Content-Type": "application/json",
+          "x-goog-api-key": "<API_KEY>"
+        },
+        "body": {
+          "systemInstruction": {
+            "parts": [
+              {
+                "text": "You are Keenframe, a photography coach inside a phone camera app. You see one preview frame from the user's camera. Choose the single best photo the user can take from where they stand by turning the phone and zooming. Return only JSON that matches the schema.\nRules:\n- frame_box_2d is the crop to shoot, as [ymin, xmin, ymax, xmax] normalized to 0-1000 on this image. Give it the same aspect ratio as the image (equal width and height in normalized units) and keep it inside the image. If the current framing is already the best, return [0, 0, 1000, 1000].\n- Prefer the rule of thirds, a clean background, a straight horizon, and space in front of faces and moving subjects.\n- angle: where the phone should be relative to the subject: eye_level, lower, higher, or overhead.\n- scene_type: the closest type from the list.\n- exposure_ev: exposure compensation from -2 to 2; 0 if the exposure is fine.\n- tips: at most 3 concrete actions for this scene, each under 90 characters. No generic advice.\n- Never identify real people or guess personal attributes. Call people \"person\" or \"people\".\n- confidence: from 0 to 1, how sure you are that your framing is clearly better than the current one.\n- Write scene, subject, and tips in English."
+              }
+            ]
+          },
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": "<BASE64_JPEG>"
+                  }
+                },
+                {
+                  "text": "Aspect ratio 3:4. Current zoom 1.0x, zoom range 1.0x to 10.0x. Composition mode: thirds."
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseJsonSchema": {
+              "type": "object",
+              "properties": {
+                "scene": {
+                  "type": "string",
+                  "description": "Short scene description, max 60 characters."
+                },
+                "subject": {
+                  "type": "string",
+                  "description": "Main subject, max 60 characters. Empty if none."
+                },
+                "scene_type": {
+                  "type": "string",
+                  "enum": [
+                    "general",
+                    "portrait",
+                    "group",
+                    "landscape",
+                    "food",
+                    "product",
+                    "night",
+                    "action",
+                    "macro",
+                    "document"
+                  ]
+                },
+                "frame_box_2d": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+                },
+                "angle": {
+                  "type": "string",
+                  "enum": [
+                    "eye_level",
+                    "lower",
+                    "higher",
+                    "overhead"
+                  ]
+                },
+                "exposure_ev": {
+                  "type": "number",
+                  "description": "Exposure compensation, -2 to 2."
+                },
+                "flash": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "off",
+                    "on"
+                  ]
+                },
+                "tips": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 3
+                },
+                "confidence": {
+                  "type": "number",
+                  "description": "0 to 1."
+                }
+              },
+              "required": [
+                "scene",
+                "subject",
+                "scene_type",
+                "frame_box_2d",
+                "angle",
+                "exposure_ev",
+                "flash",
+                "tips",
+                "confidence"
+              ]
+            },
+            "maxOutputTokens": 2048,
+            "thinkingConfig": {
+              "thinkingLevel": "minimal"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "R02",
+      "input": {
+        "model": "gemini-4-hydrogen",
+        "thinkingLevel": "low",
+        "language": "Indonesian",
+        "aspect": "9:16",
+        "zoom": 2.5,
+        "zoomMin": 0.6,
+        "zoomMax": 8.0,
+        "mode": "center"
+      },
+      "expect": {
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-4-hydrogen:generateContent",
+        "headers": {
+          "Content-Type": "application/json",
+          "x-goog-api-key": "<API_KEY>"
+        },
+        "body": {
+          "systemInstruction": {
+            "parts": [
+              {
+                "text": "You are Keenframe, a photography coach inside a phone camera app. You see one preview frame from the user's camera. Choose the single best photo the user can take from where they stand by turning the phone and zooming. Return only JSON that matches the schema.\nRules:\n- frame_box_2d is the crop to shoot, as [ymin, xmin, ymax, xmax] normalized to 0-1000 on this image. Give it the same aspect ratio as the image (equal width and height in normalized units) and keep it inside the image. If the current framing is already the best, return [0, 0, 1000, 1000].\n- Prefer the rule of thirds, a clean background, a straight horizon, and space in front of faces and moving subjects.\n- angle: where the phone should be relative to the subject: eye_level, lower, higher, or overhead.\n- scene_type: the closest type from the list.\n- exposure_ev: exposure compensation from -2 to 2; 0 if the exposure is fine.\n- tips: at most 3 concrete actions for this scene, each under 90 characters. No generic advice.\n- Never identify real people or guess personal attributes. Call people \"person\" or \"people\".\n- confidence: from 0 to 1, how sure you are that your framing is clearly better than the current one.\n- Write scene, subject, and tips in Indonesian."
+              }
+            ]
+          },
+          "contents": [
+            {
+              "role": "user",
+              "parts": [
+                {
+                  "inlineData": {
+                    "mimeType": "image/jpeg",
+                    "data": "<BASE64_JPEG>"
+                  }
+                },
+                {
+                  "text": "Aspect ratio 9:16. Current zoom 2.5x, zoom range 0.6x to 8.0x. Composition mode: center."
+                }
+              ]
+            }
+          ],
+          "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseJsonSchema": {
+              "type": "object",
+              "properties": {
+                "scene": {
+                  "type": "string",
+                  "description": "Short scene description, max 60 characters."
+                },
+                "subject": {
+                  "type": "string",
+                  "description": "Main subject, max 60 characters. Empty if none."
+                },
+                "scene_type": {
+                  "type": "string",
+                  "enum": [
+                    "general",
+                    "portrait",
+                    "group",
+                    "landscape",
+                    "food",
+                    "product",
+                    "night",
+                    "action",
+                    "macro",
+                    "document"
+                  ]
+                },
+                "frame_box_2d": {
+                  "type": "array",
+                  "items": {
+                    "type": "integer"
+                  },
+                  "minItems": 4,
+                  "maxItems": 4,
+                  "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+                },
+                "angle": {
+                  "type": "string",
+                  "enum": [
+                    "eye_level",
+                    "lower",
+                    "higher",
+                    "overhead"
+                  ]
+                },
+                "exposure_ev": {
+                  "type": "number",
+                  "description": "Exposure compensation, -2 to 2."
+                },
+                "flash": {
+                  "type": "string",
+                  "enum": [
+                    "auto",
+                    "off",
+                    "on"
+                  ]
+                },
+                "tips": {
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  },
+                  "maxItems": 3
+                },
+                "confidence": {
+                  "type": "number",
+                  "description": "0 to 1."
+                }
+              },
+              "required": [
+                "scene",
+                "subject",
+                "scene_type",
+                "frame_box_2d",
+                "angle",
+                "exposure_ev",
+                "flash",
+                "tips",
+                "confidence"
+              ]
+            },
+            "maxOutputTokens": 2048,
+            "thinkingConfig": {
+              "thinkingLevel": "low"
+            }
+          }
+        }
+      }
+    }
+  ],
+  "test_key": {
+    "id": "K01",
+    "input": {
+      "model": "gemini-3.5-flash-lite"
+    },
+    "expect": {
+      "method": "GET",
+      "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite",
+      "headers": {
+        "x-goog-api-key": "<API_KEY>"
+      }
+    }
+  }
+}
