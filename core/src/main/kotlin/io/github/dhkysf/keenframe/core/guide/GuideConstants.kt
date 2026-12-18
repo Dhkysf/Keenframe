@@ -34,6 +34,12 @@ const val EXPOSURE_EV_STRONG = 1.3
 
 const val READY_HOLD_MS = 300L
 
+const val SUBJECT_FACE_MIN_AREA = 0.02
+const val SUBJECT_OBJECT_MIN_AREA = 0.01
+const val SUBJECT_SMOOTH_ALPHA = 0.4
+const val SUBJECT_HOLD_MS = 300L
+const val SUBJECT_JUMP_THRESHOLD = 0.25
+
 enum class Hint {
     PAN_LEFT,
     PAN_RIGHT,
