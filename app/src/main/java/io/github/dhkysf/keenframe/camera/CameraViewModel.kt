@@ -16,6 +16,7 @@ import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.core.manual.nearestStop
 import io.github.dhkysf.keenframe.core.scan.ModelChoice
 import io.github.dhkysf.keenframe.core.scan.ScanProvider
+import io.github.dhkysf.keenframe.core.scan.computeSceneManualPreset
 import io.github.dhkysf.keenframe.guide.ActiveTarget
 import io.github.dhkysf.keenframe.guide.TargetSource
 import io.github.dhkysf.keenframe.settings.SettingsRepository
@@ -110,6 +111,8 @@ data class CameraUiState(
     val appliedAwbMode: Int? = null,
     val manualChangeSeq: Long = 0L,
     val manualNotApplied: Boolean = false,
+    val manualPresetEvDelta: Double? = null,
+    val manualPresetBracePhone: Boolean = false,
     val hfov1Deg: Double = 53.0,
     val vfov1Deg: Double = 67.3,
     val activeTarget: ActiveTarget? = null,
@@ -173,6 +176,8 @@ class CameraViewModel(
                 appliedExposureNs = null,
                 appliedAwbMode = null,
                 manualNotApplied = false,
+                manualPresetEvDelta = null,
+                manualPresetBracePhone = false,
                 activeTarget = null,
                 targetLost = null
             )
@@ -189,6 +194,8 @@ class CameraViewModel(
                 hasError = false,
                 isManualMode = false,
                 manualNotApplied = false,
+                manualPresetEvDelta = null,
+                manualPresetBracePhone = false,
                 activeTarget = null,
                 targetLost = null
             )
@@ -231,6 +238,8 @@ class CameraViewModel(
                 wbPresets = info.wbPresets,
                 isManualMode = false,
                 manualNotApplied = false,
+                manualPresetEvDelta = null,
+                manualPresetBracePhone = false,
                 hasError = false,
                 hfov1Deg = info.hfov1Deg,
                 vfov1Deg = info.vfov1Deg
@@ -255,15 +264,67 @@ class CameraViewModel(
                 manualWb = defaultWb,
                 evIndex = 0,
                 manualChangeSeq = state.manualChangeSeq + 1L,
-                manualNotApplied = false
+                manualNotApplied = false,
+                manualPresetEvDelta = null,
+                manualPresetBracePhone = false
             )
         }
     }
 
     fun exitManualMode() {
         _uiState.update {
-            it.copy(isManualMode = false, manualNotApplied = false)
+            it.copy(
+                isManualMode = false,
+                manualNotApplied = false,
+                manualPresetEvDelta = null,
+                manualPresetBracePhone = false
+            )
         }
+    }
+
+    fun applyScanPreset(sceneType: String, flash: String): Boolean {
+        val state = _uiState.value
+        val suggestedFlash = when (flash) {
+            "off" -> FlashOption.OFF
+            "on" -> FlashOption.ON
+            else -> FlashOption.AUTO
+        }
+        val preset = if (state.supportsManual) {
+            computeSceneManualPreset(
+                sceneType = sceneType,
+                autoIso = latestAutoIso,
+                autoExposureNs = latestAutoExposureNs,
+                isoStops = state.isoStops,
+                shutterStopsNs = state.shutterStopsNs
+            )
+        } else {
+            null
+        }
+        if (preset != null) {
+            val defaultWb = if (WbPreset.AUTO in state.wbPresets) {
+                WbPreset.AUTO
+            } else {
+                state.wbPresets.firstOrNull() ?: WbPreset.AUTO
+            }
+            _uiState.update { current ->
+                current.copy(
+                    isManualMode = true,
+                    manualIso = preset.iso,
+                    manualExposureNs = preset.exposureNs,
+                    manualWb = defaultWb,
+                    evIndex = 0,
+                    manualChangeSeq = current.manualChangeSeq + 1L,
+                    manualNotApplied = false,
+                    manualPresetEvDelta = preset.evDelta,
+                    manualPresetBracePhone = preset.bracePhone
+                )
+            }
+            return true
+        }
+        if (state.isBackCamera && state.hasFlashUnit && !state.isManualMode) {
+            _uiState.update { it.copy(backFlashMode = suggestedFlash) }
+        }
+        return false
     }
 
     fun setManualIso(iso: Int) {
@@ -271,7 +332,8 @@ class CameraViewModel(
             it.copy(
                 manualIso = iso,
                 manualChangeSeq = it.manualChangeSeq + 1L,
-                manualNotApplied = false
+                manualNotApplied = false,
+                manualPresetEvDelta = null
             )
         }
     }
@@ -281,7 +343,9 @@ class CameraViewModel(
             it.copy(
                 manualExposureNs = exposureNs,
                 manualChangeSeq = it.manualChangeSeq + 1L,
-                manualNotApplied = false
+                manualNotApplied = false,
+                manualPresetEvDelta = null,
+                manualPresetBracePhone = false
             )
         }
     }

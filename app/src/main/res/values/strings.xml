@@ -85,6 +85,9 @@
     <string name="wb_badge_fluorescent">FL</string>
     <string name="wb_badge_twilight">🌆</string>
     <string name="manual_not_applied">Your phone didn\'t apply this setting</string>
+    <string name="manual_preset_darker">Photo may look darker</string>
+    <string name="manual_preset_brighter">Photo may look brighter</string>
+    <string name="manual_preset_brace_phone">Brace the phone</string>
     <string name="settings_section_ai_scan">AI Scan</string>
     <string name="scan_provider_label">Provider</string>
     <string name="scan_provider_help_openrouter">Free models: about 50 scans a day; the free list changes often, use Custom if a model disappears.</string>

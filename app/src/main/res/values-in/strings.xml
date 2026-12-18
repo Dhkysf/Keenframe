@@ -85,6 +85,9 @@
     <string name="wb_badge_fluorescent">FL</string>
     <string name="wb_badge_twilight">🌆</string>
     <string name="manual_not_applied">Ponsel Anda tidak menerapkan pengaturan ini</string>
+    <string name="manual_preset_darker">Foto mungkin tampak lebih gelap</string>
+    <string name="manual_preset_brighter">Foto mungkin tampak lebih terang</string>
+    <string name="manual_preset_brace_phone">Tahan ponsel dengan stabil</string>
     <string name="settings_section_ai_scan">AI Scan</string>
     <string name="scan_provider_label">Penyedia</string>
     <string name="scan_provider_help_openrouter">Model gratis: sekitar 50 pindai per hari; daftar gratis sering berubah, pakai Kustom jika model hilang.</string>

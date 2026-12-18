@@ -91,6 +91,8 @@ import io.github.dhkysf.keenframe.core.guide.Box as GuideBox
 import io.github.dhkysf.keenframe.core.guide.TARGET_MIN_BOX
 import io.github.dhkysf.keenframe.core.manual.formatShutter
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
+import io.github.dhkysf.keenframe.core.scan.SCENE_PRESET_EV_DELTA_WARN
+import io.github.dhkysf.keenframe.core.scan.sceneTargetShutterNs
 import io.github.dhkysf.keenframe.guide.GravitySensor
 import io.github.dhkysf.keenframe.guide.GuideAnalyzer
 import io.github.dhkysf.keenframe.guide.GuideConfig
@@ -107,6 +109,7 @@ import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -667,14 +670,27 @@ fun CameraPreviewScreen(
         ) {
             val scanResult = scanState.result
             if (scanResult != null) {
+                val showFlash = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode
+                val showEv = !uiState.isManualMode && uiState.evStep > 0.0
+                val canApplyManual = uiState.supportsManual &&
+                    sceneTargetShutterNs(scanResult.sceneType) != null &&
+                    uiState.autoIso != null &&
+                    uiState.autoExposureNs != null
+                val canApply = (showEv && scanResult.ev != 0.0) ||
+                    (showFlash && scanResult.flash != uiState.activeFlashMode.name.lowercase()) ||
+                    canApplyManual
                 ScanTipCard(
                     result = scanResult,
                     currentFlash = uiState.activeFlashMode,
-                    showFlashSuggestion = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode,
-                    showEvApply = !uiState.isManualMode && uiState.evStep > 0.0,
-                    onApplyEv = { ev ->
-                        if (uiState.evStep > 0.0) {
-                            val index = (ev / uiState.evStep).roundToInt()
+                    showFlashSuggestion = showFlash,
+                    showEvSuggestion = showEv,
+                    canApply = canApply,
+                    onApply = {
+                        val enteredManual = viewModel.applyScanPreset(scanResult.sceneType, scanResult.flash)
+                        if (enteredManual) {
+                            binder.setExposureCompensationIndex(0)
+                        } else if (showEv && scanResult.ev != 0.0) {
+                            val index = (scanResult.ev / uiState.evStep).roundToInt()
                                 .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
                             binder.setExposureCompensationIndex(index)
                             viewModel.setEvIndex(index)
@@ -977,6 +993,24 @@ private fun BottomControlsBar(
                         Text(
                             text = stringResource(R.string.manual_not_applied),
                             color = MaterialTheme.colorScheme.error,
+                            fontSize = 11.sp
+                        )
+                    }
+                    val presetEvDelta = uiState.manualPresetEvDelta
+                    if (presetEvDelta != null && abs(presetEvDelta) >= SCENE_PRESET_EV_DELTA_WARN) {
+                        Text(
+                            text = stringResource(
+                                if (presetEvDelta > 0.0) R.string.manual_preset_darker
+                                else R.string.manual_preset_brighter
+                            ),
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontSize = 11.sp
+                        )
+                    }
+                    if (uiState.manualPresetBracePhone) {
+                        Text(
+                            text = stringResource(R.string.manual_preset_brace_phone),
+                            color = Color.White.copy(alpha = 0.85f),
                             fontSize = 11.sp
                         )
                     }

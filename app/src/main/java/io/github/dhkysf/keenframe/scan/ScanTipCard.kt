@@ -32,8 +32,9 @@ fun ScanTipCard(
     result: ScanOutcome.Ok,
     currentFlash: FlashOption,
     showFlashSuggestion: Boolean,
-    showEvApply: Boolean,
-    onApplyEv: (Double) -> Unit,
+    showEvSuggestion: Boolean,
+    canApply: Boolean,
+    onApply: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -112,23 +113,29 @@ fun ScanTipCard(
             )
         }
 
-        if (showEvApply && result.ev != 0.0) {
+        if ((showEvSuggestion && result.ev != 0.0) || canApply) {
             Spacer(modifier = Modifier.height(6.dp))
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(R.string.scan_ev_suggestion, formatEv(result.ev)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White
-                )
-                Button(
-                    onClick = { onApplyEv(result.ev) },
-                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                ) {
-                    Text(text = stringResource(R.string.scan_apply))
+                if (showEvSuggestion && result.ev != 0.0) {
+                    Text(
+                        text = stringResource(R.string.scan_ev_suggestion, formatEv(result.ev)),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = Color.White
+                    )
+                } else {
+                    Spacer(modifier = Modifier.weight(1f))
+                }
+                if (canApply) {
+                    Button(
+                        onClick = onApply,
+                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    ) {
+                        Text(text = stringResource(R.string.scan_apply))
+                    }
                 }
             }
         }
