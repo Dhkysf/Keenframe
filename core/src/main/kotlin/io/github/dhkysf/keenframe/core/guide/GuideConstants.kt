@@ -48,6 +48,7 @@ const val TARGET_MOVE_CLOSER_FACTOR = 1.05
 const val TARGET_EXPIRY_MS = 20_000L
 const val TARGET_MAX_ANGLE_DEG = 45.0
 const val TARGET_DIGITAL_ZOOM_NOTE = 2.0
+const val SUBJECT_FILL = 0.4
 const val GYRO_MAX_DT_SEC = 0.1
 
 enum class Hint {

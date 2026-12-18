@@ -4,6 +4,7 @@ import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.atan
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.tan
 
 data class AngularTarget(
@@ -31,6 +32,26 @@ fun squareBox(l: Double, t: Double, r: Double, b: Double): Box {
     val cx = ((l + r) / 2.0).coerceIn(half, 1.0 - half)
     val cy = ((t + b) / 2.0).coerceIn(half, 1.0 - half)
     return Box(cx - half, cy - half, cx + half, cy + half)
+}
+
+fun frameFromSubject(
+    subject: Box,
+    mode: Composition,
+    fill: Double = SUBJECT_FILL
+): Box {
+    val w = subject.r - subject.l
+    val h = subject.b - subject.t
+    val cx = (subject.l + subject.r) / 2.0
+    val cy = (subject.t + subject.b) / 2.0
+    val f = min(max(w, h) / fill, 1.0)
+    val (tx, ty) = when (mode) {
+        Composition.CENTER -> 0.5 to 0.5
+        Composition.THIRDS -> (if (cx <= 0.5) 1.0 / 3.0 else 2.0 / 3.0) to
+            (if (cy <= 0.5) 1.0 / 3.0 else 2.0 / 3.0)
+    }
+    val l = cx - tx * f
+    val t = cy - ty * f
+    return Box(l = l, t = t, r = l + f, b = t + f)
 }
 
 fun targetFromBox(

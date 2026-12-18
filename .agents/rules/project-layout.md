@@ -27,7 +27,7 @@ core/
     Fixtures.kt  FixturesTest.kt
     camera/  FovTest.kt
     manual/  ManualStopsTest.kt  EquivalentExposureTest.kt
-    guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt  TargetFrameTest.kt  GyroTrackerTest.kt
+    guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt  TargetFrameTest.kt  FrameFromSubjectTest.kt  GyroTrackerTest.kt
     scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt  ScanHelpersTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json

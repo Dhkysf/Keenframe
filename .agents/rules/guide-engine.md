@@ -100,6 +100,12 @@ Inputs from the app: the displayed frame's field of view **at zoom 1.0**, horizo
    - Note the sign difference from §B: here the box is a place in the scene, so you turn **toward** it.
 5. While a target is active, it replaces §B placement in §D (`placeOk` = target aligned); the level rule still applies.
 6. The target expires 20 s after creation, when `|yaw'|` or `|pitch'|` exceeds 45°, on camera switch, or on user "Clear". The UI then offers "Scan again".
+7. **Frame from a drawn subject** (`frameFromSubject`): for a user-drawn box (normalized displayed coords, not squared) and the active composition mode, with `SUBJECT_FILL = 0.4` (the subject's larger side takes 40 % of the photo width):
+   - `s = max(w, h)`; frame size `F = min(s / SUBJECT_FILL, 1.0)`.
+   - Target point inside the frame (same rule as §B): `CENTER` → `(0.5, 0.5)`; `THIRDS` → `tx = 1/3` if `cx ≤ 0.5` else `2/3`, `ty = 1/3` if `cy ≤ 0.5` else `2/3`.
+   - `frame = (cx − tx·F, cy − ty·F, cx − tx·F + F, cy − ty·F + F)`. Not clamped to `[0, 1]`: it is a place in the scene and may extend past the current view (the user turns toward it).
+   - The frame then goes through §E.2 unchanged (`targetFromBox(frame, hfov1, vfov1, zoomAtCreation)`), so `zoomNeeded = zoomAtCreation / F`; a subject that already fills enough of the view gives `F = 1` and no zoom.
+   - Why: gyro tracking cannot see the user stepping closer (ADR-07), so a tight crop forced big digital zoom; a subject-plus-context frame matches what people expect from "draw around what caught your eye". Scan frames keep the crop meaning (§E.1).
 Fixture: `scan/target_cases.json` (`square_box` + T01–T07; FOV 53.0° × 67.3°, a 26 mm-equivalent 4:3 camera in portrait).
 
 ## Performance
