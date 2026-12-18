@@ -40,8 +40,8 @@ import dev.chrisbanes.haze.hazeEffect
 
 val GlassAccent = Color(0xFFFFC94D)
 val GlassOnAccent = Color(0xFF141414)
-val GlassTint = Color(0x660C0C10)
-val GlassFallbackTint = Color(0x990C0C10)
+val GlassTint = Color(0x990C0C10)
+val GlassFallbackTint = Color(0xB30C0C10)
 val GlassBorder = Color.White.copy(alpha = 0.18f)
 val GlassHighlightTop = Color.White.copy(alpha = 0.08f)
 
