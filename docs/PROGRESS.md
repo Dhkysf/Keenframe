@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** Planning done. No code yet.
-- **Next:** P00 — owner setup (`docs/PLAN.md` §3), then P01 Scaffold.
+- **Phase:** P01 Scaffold complete.
+- **Next:** P02 Device report (spike).
 
 ## Done
 
@@ -15,8 +15,8 @@
 
 ## Milestones
 
-- [ ] P00 Setup (owner)
-- [ ] P01 Scaffold
+- [x] P00 Setup (owner, pushed as `5e9f3d6`)
+- [x] P01 Scaffold
 - [ ] P02 Device report (spike)
 - [ ] P03 Camera basics
 - [ ] P04 Guide engine (core)
@@ -32,11 +32,11 @@
 
 ## Open manual checks (owner)
 
-- None yet.
+- P01: Run debug APK on POCO F4 GT — dark screen shows "Keenframe — camera coming soon" (English) and "Keenframe — kamera segera hadir" (Indonesian).
 
 ## Known issues
 
-- None yet.
+- P01: Run debug APK on POCO F4 GT — dark screen shows "Keenframe — camera coming soon" (English) and "Keenframe — kamera segera hadir" (Indonesian).
 
 ## Backlog (not in v0.1)
 

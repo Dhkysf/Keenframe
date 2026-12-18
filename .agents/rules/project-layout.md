@@ -15,18 +15,20 @@ docs/
 .agents/
   rules/   guide-engine.md  ai-scan.md  android-app.md  testing.md  project-layout.md  release-checklist.md  audit-rubric.md
   skills/  phone-check/SKILL.md  add-core-case/SKILL.md
-core/                                   (P01)
+core/
   build.gradle.kts
   src/main/kotlin/io/github/dhkysf/keenframe/core/
+    Core.kt
     guide/   GuideConstants.kt  Level.kt  Placement.kt  Exposure.kt  Combine.kt  TargetFrame.kt   (P04, P06)
     scan/    ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ScenePresets.kt  ModelPresets.kt  (P06)
-  src/test/kotlin/io/github/dhkysf/keenframe/core/...
+  src/test/kotlin/io/github/dhkysf/keenframe/core/
+    Fixtures.kt  FixturesTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
     scan/   target_cases.json  request_golden.json  expected.json  error_cases.json  equivalent_exposure_cases.json
             responses/S01.json ... S11.json
     README.md
-app/                                    (P00 wizard, reshaped in P01)
+app/
   build.gradle.kts
   src/main/AndroidManifest.xml
   src/main/java/io/github/dhkysf/keenframe/
