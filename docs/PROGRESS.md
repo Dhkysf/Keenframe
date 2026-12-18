@@ -32,7 +32,6 @@
 
 ## Open manual checks (owner)
 
-- P01: Run debug APK on POCO F4 GT — dark screen shows "Keenframe — camera coming soon" (English) and "Keenframe — kamera segera hadir" (Indonesian).
 - P02: send camera report
 
 ## Known issues
