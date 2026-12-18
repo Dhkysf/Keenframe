@@ -16,12 +16,14 @@ suspend fun prepareScanImageBase64(
     imageProxy: ImageProxy,
     mirrorHorizontal: Boolean
 ): String = withContext(Dispatchers.Default) {
-    imageProxy.use { proxy ->
-        val raw = proxy.toBitmap()
-        val crop = proxy.cropRect
+    var current: Bitmap? = null
+    try {
+        val raw = imageProxy.toBitmap()
+        current = raw
+        val crop = imageProxy.cropRect
         val cropped = if (
-            raw.width == proxy.width &&
-            raw.height == proxy.height &&
+            raw.width == imageProxy.width &&
+            raw.height == imageProxy.height &&
             crop.width() > 0 &&
             crop.height() > 0 &&
             (crop.left != 0 || crop.top != 0 || crop.width() != raw.width || crop.height() != raw.height)
@@ -30,14 +32,17 @@ suspend fun prepareScanImageBase64(
             val top = crop.top.coerceIn(0, raw.height - 1)
             val width = crop.width().coerceAtMost(raw.width - left)
             val height = crop.height().coerceAtMost(raw.height - top)
-            Bitmap.createBitmap(raw, left, top, width, height).also {
-                if (it !== raw) raw.recycle()
+            val next = Bitmap.createBitmap(raw, left, top, width, height)
+            if (next !== raw) {
+                current = next
+                raw.recycle()
             }
+            next
         } else {
             raw
         }
 
-        val rot = proxy.imageInfo.rotationDegrees
+        val rot = imageProxy.imageInfo.rotationDegrees
         val rotatedW = if (rot == 90 || rot == 270) cropped.height else cropped.width
         val rotatedH = if (rot == 90 || rot == 270) cropped.width else cropped.height
         val longEdge = max(rotatedW, rotatedH)
@@ -56,9 +61,12 @@ suspend fun prepareScanImageBase64(
         val finalBmp = if (matrix.isIdentity) {
             cropped
         } else {
-            Bitmap.createBitmap(cropped, 0, 0, cropped.width, cropped.height, matrix, true).also {
-                if (it !== cropped) cropped.recycle()
+            val next = Bitmap.createBitmap(cropped, 0, 0, cropped.width, cropped.height, matrix, true)
+            if (next !== cropped) {
+                current = next
+                cropped.recycle()
             }
+            next
         }
 
         val out = ByteArrayOutputStream()
@@ -66,13 +74,18 @@ suspend fun prepareScanImageBase64(
         val finalW = finalBmp.width
         val finalH = finalBmp.height
         finalBmp.recycle()
+        current = null
 
         val bytes = out.toByteArray()
         Log.i(
             "Keenframe",
-            "Scan image prepared: proxy=${proxy.width}x${proxy.height} crop=${crop.width()}x${crop.height()} " +
+            "Scan image prepared: proxy=${imageProxy.width}x${imageProxy.height} crop=${crop.width()}x${crop.height()} " +
                 "final=${finalW}x${finalH} bytes=${bytes.size}"
         )
         Base64.encodeToString(bytes, Base64.NO_WRAP)
+    } finally {
+        if (current != null && !current.isRecycled) {
+            current.recycle()
+        }
     }
 }

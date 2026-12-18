@@ -200,6 +200,8 @@ private fun KeenframeRoot(
             hasApiKey = scanState.keyMeta.hasKey,
             apiKeyLast4 = scanState.keyMeta.last4,
             keyCorruptedSeq = scanState.keyCorruptedSeq,
+            keySaveErrorSeq = scanState.keySaveErrorSeq,
+            onConsumeKeySaveError = scanViewModel::consumeKeySaveError,
             testKeyState = scanState.testKeyState,
             onSaveApiKey = { scanViewModel.saveApiKey(uiState.scanProvider, it) },
             onRemoveApiKey = { scanViewModel.removeApiKey(uiState.scanProvider) },

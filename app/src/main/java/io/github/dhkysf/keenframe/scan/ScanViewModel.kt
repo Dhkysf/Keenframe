@@ -48,6 +48,7 @@ data class ScanUiState(
     val provider: ScanProvider = ScanProvider.GEMINI,
     val keyMeta: ApiKeyMeta = ApiKeyMeta(),
     val keyCorruptedSeq: Long = 0L,
+    val keySaveErrorSeq: Long = 0L,
     val noKeyPromptSeq: Long = 0L,
     val testKeyState: TestKeyState = TestKeyState.Idle,
     val isScanning: Boolean = false,
@@ -106,15 +107,27 @@ class ScanViewModel(
 
     fun saveApiKey(provider: ScanProvider, rawKey: String) {
         viewModelScope.launch {
-            val meta = apiKeyStore.saveKey(provider, rawKey)
-            _uiState.update { state ->
-                if (state.provider == provider) {
-                    state.copy(keyMeta = meta, testKeyState = TestKeyState.Idle)
-                } else {
-                    state
+            apiKeyStore.saveKey(provider, rawKey).fold(
+                onSuccess = { meta ->
+                    _uiState.update { state ->
+                        if (state.provider == provider) {
+                            state.copy(keyMeta = meta, testKeyState = TestKeyState.Idle)
+                        } else {
+                            state
+                        }
+                    }
+                },
+                onFailure = {
+                    _uiState.update { state ->
+                        state.copy(keySaveErrorSeq = state.keySaveErrorSeq + 1L)
+                    }
                 }
-            }
+            )
         }
+    }
+
+    fun consumeKeySaveError() {
+        _uiState.update { it.copy(keySaveErrorSeq = 0L) }
     }
 
     fun removeApiKey(provider: ScanProvider) {
@@ -227,11 +240,12 @@ class ScanViewModel(
                     customModelId = cameraState.scanCustomModelId
                 )
                 val zoomAtCapture = cameraState.zoomRatio.toDouble()
-                val imageProxy = binder.captureInMemory(captureExecutor)
-                val jpegBase64 = prepareScanImageBase64(
-                    imageProxy = imageProxy,
-                    mirrorHorizontal = !cameraState.isBackCamera
-                )
+                val jpegBase64 = binder.captureInMemory(captureExecutor).use { imageProxy ->
+                    prepareScanImageBase64(
+                        imageProxy = imageProxy,
+                        mirrorHorizontal = !cameraState.isBackCamera
+                    )
+                }
                 val language = scanLanguageForLocale(Locale.getDefault().language)
                 val mode = when (cameraState.composition) {
                     Composition.THIRDS -> "thirds"

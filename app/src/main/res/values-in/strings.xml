@@ -123,6 +123,7 @@
     <string name="scan_privacy_notice_openrouter">Scan mengirim satu foto tampilan saat ini ke OpenRouter menggunakan kunci Anda. Model gratis dapat dicatat oleh penyedia modelnya. Tidak ada yang dikirim kecuali Anda mengetuk Scan.</string>
     <string name="scan_test_key_ok">Kunci %1$s berfungsi</string>
     <string name="scan_key_corrupted">Kunci tersimpan tidak dapat dibaca. Silakan tambahkan lagi.</string>
+    <string name="scan_key_save_failed">Tidak dapat menyimpan kunci. Coba lagi.</string>
     <string name="scan_button">Scan</string>
     <string name="scan_no_key_snackbar">Tambahkan kunci API %1$s untuk memakai Scan</string>
     <string name="scan_privacy_dialog_title">Sebelum Scan pertama Anda</string>

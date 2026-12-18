@@ -4,6 +4,7 @@ import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
 import android.security.keystore.KeyProperties
 import android.util.Base64
+import android.util.Log
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
@@ -13,7 +14,9 @@ import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.first
 import java.io.IOException
+import java.security.GeneralSecurityException
 import java.security.KeyStore
+import java.security.ProviderException
 import java.util.Locale
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
@@ -56,14 +59,42 @@ class ApiKeyStore(context: Context) {
         }
     }
 
-    suspend fun saveKey(provider: ScanProvider, rawKey: String): ApiKeyMeta {
+    suspend fun saveKey(provider: ScanProvider, rawKey: String): Result<ApiKeyMeta> {
         val trimmed = rawKey.trim()
         require(trimmed.isNotEmpty()) { "API key must not be empty" }
-        val encoded = encrypt(provider, trimmed)
-        dataStore.edit { prefs ->
-            prefs[prefKeyFor(provider)] = encoded
+        val encoded = try {
+            encrypt(provider, trimmed)
+        } catch (e: Exception) {
+            if (e !is GeneralSecurityException && e !is IllegalStateException && e !is ProviderException) {
+                throw e
+            }
+            Log.w("Keenframe", "Keystore encrypt failed for ${provider.name}: ${e.javaClass.simpleName}, retrying")
+            deleteKeystoreAlias(provider)
+            try {
+                encrypt(provider, trimmed)
+            } catch (retryError: Exception) {
+                if (retryError !is GeneralSecurityException &&
+                    retryError !is IllegalStateException &&
+                    retryError !is ProviderException
+                ) {
+                    throw retryError
+                }
+                Log.w(
+                    "Keenframe",
+                    "Keystore encrypt retry failed for ${provider.name}: ${retryError.javaClass.simpleName}"
+                )
+                return Result.failure(retryError)
+            }
         }
-        return ApiKeyMeta(hasKey = true, last4 = trimmed.takeLast(4))
+        return try {
+            dataStore.edit { prefs ->
+                prefs[prefKeyFor(provider)] = encoded
+            }
+            Result.success(ApiKeyMeta(hasKey = true, last4 = trimmed.takeLast(4)))
+        } catch (e: IOException) {
+            Log.w("Keenframe", "Keystore DataStore write failed for ${provider.name}: ${e.javaClass.simpleName}")
+            Result.failure(e)
+        }
     }
 
     suspend fun removeKey(provider: ScanProvider) {
@@ -97,6 +128,10 @@ class ApiKeyStore(context: Context) {
         dataStore.edit { prefs ->
             prefs.remove(prefKeyFor(provider))
         }
+        deleteKeystoreAlias(provider)
+    }
+
+    private fun deleteKeystoreAlias(provider: ScanProvider) {
         runCatching {
             val alias = keyAliasFor(provider)
             val ks = KeyStore.getInstance(KEYSTORE_PROVIDER).apply { load(null) }

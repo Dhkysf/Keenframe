@@ -88,6 +88,8 @@ fun SettingsScreen(
     hasApiKey: Boolean,
     apiKeyLast4: String,
     keyCorruptedSeq: Long,
+    keySaveErrorSeq: Long,
+    onConsumeKeySaveError: () -> Unit,
     testKeyState: TestKeyState,
     onSaveApiKey: (String) -> Unit,
     onRemoveApiKey: () -> Unit,
@@ -104,12 +106,23 @@ fun SettingsScreen(
     val context = LocalContext.current
     val snackbarHostState = remember { SnackbarHostState() }
     val corruptedText = stringResource(R.string.scan_key_corrupted)
+    val saveErrorText = stringResource(R.string.scan_key_save_failed)
     var showKeyDialog by remember { mutableStateOf(false) }
     var showRemoveDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(keyCorruptedSeq) {
         if (keyCorruptedSeq > 0L) {
             snackbarHostState.showSnackbar(corruptedText)
+        }
+    }
+
+    LaunchedEffect(keySaveErrorSeq) {
+        if (keySaveErrorSeq > 0L) {
+            try {
+                snackbarHostState.showSnackbar(saveErrorText)
+            } finally {
+                onConsumeKeySaveError()
+            }
         }
     }
 

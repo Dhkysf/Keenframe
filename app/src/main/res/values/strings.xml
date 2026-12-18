@@ -123,6 +123,7 @@
     <string name="scan_privacy_notice_openrouter">Scan sends one photo of the current view to OpenRouter using your key. Free models may be logged by the model\'s host. Nothing is sent unless you tap Scan.</string>
     <string name="scan_test_key_ok">%1$s key works</string>
     <string name="scan_key_corrupted">Your saved key could not be read. Please add it again.</string>
+    <string name="scan_key_save_failed">Couldn\'t save the key. Try again.</string>
     <string name="scan_button">Scan</string>
     <string name="scan_no_key_snackbar">Add a %1$s API key to use Scan</string>
     <string name="scan_privacy_dialog_title">Before your first Scan</string>
