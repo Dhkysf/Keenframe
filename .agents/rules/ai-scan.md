@@ -83,3 +83,31 @@ Input: the raw `generateContent` response JSON, device EV step and range.
 ## Privacy texts
 
 Onboarding and Settings state in plain words: Scan sends one photo of the current view to Google using your key; on free-tier keys Google may use it to improve its products; nothing is sent unless you tap Scan.
+
+## Other providers (OpenAI, OpenRouter, Anthropic)
+
+Same system prompt (with {LANGUAGE}) and the same user text as Gemini. The response JSON payload goes through the same validation steps 4–12; only the transport and the text extraction differ. Pinned: `scan/providers/*`.
+
+Chat schema = the Gemini `responseJsonSchema` plus top-level `"additionalProperties": false`, with `"minItems"`/`"maxItems"` removed (validation enforces counts). It is derived in code from the Gemini schema, never written twice.
+
+- **OpenAI:** `POST https://api.openai.com/v1/chat/completions`, headers `Content-Type` + `Authorization: Bearer <key>`. Body: `model`; `messages` = `[system message with the system prompt, user message with content parts [text (user text), image_url {url: "data:image/jpeg;base64,<b64>"}]]`; `response_format {type: json_schema, json_schema {name: "keenframe_scan", strict: false, schema: chat schema}}`; `max_completion_tokens` 2048; `reasoning_effort` = preset effort.
+- **OpenRouter:** same body shape, `POST https://openrouter.ai/api/v1/chat/completions`, headers `Content-Type`, `Authorization: Bearer <key>`, `HTTP-Referer: https://github.com/Dhkysf/Keenframe`, `X-Title: Keenframe`; `max_tokens` 2048 instead of `max_completion_tokens`; `reasoning {enabled: false}` instead of `reasoning_effort`.
+- **Anthropic:** `POST https://api.anthropic.com/v1/messages`, headers `Content-Type`, `x-api-key: <key>`, `anthropic-version: 2026-10-21`. Body: `model`; `max_tokens` 2048; `system` = system prompt; `messages` = `[user, content [image {source {type: base64, media_type: image/jpeg, data}}, text (user text)]]`; `output_config {effort: preset effort, format {type: json_schema, schema: chat schema}}`.
+
+Key order inside JSON objects does not matter (tests compare parsed trees).
+
+**Test key:** OpenAI `GET https://api.openai.com/v1/models/{model}` (Bearer); OpenRouter `GET https://openrouter.ai/api/v1/key` (Bearer; checks the key only); Anthropic `GET https://api.anthropic.com/v1/models/{model}` (`x-api-key` + `anthropic-version`). No body.
+
+**Text extraction:**
+- OpenAI/OpenRouter: no `choices` → `EMPTY`. `choices[0].finish_reason` `"content_filter"` → `BLOCKED`. `message.refusal` a non-blank string → `BLOCKED`. `message.content`: a string, or an array whose parts with `type` `"text"` are concatenated. Missing/blank → `EMPTY` (also when `finish_reason` is `"length"`). The `"reasoning"` field is ignored.
+- Anthropic: `stop_reason` `"refusal"` → `BLOCKED`. Concatenate the text of `content` blocks with `type` `"text"` (skip `"thinking"` and others). Blank → `EMPTY`.
+Then parse the text as a JSON object (else `BAD_JSON`) and apply validation steps 4–12 unchanged.
+
+**Errors (OpenAI, OpenRouter, Anthropic):** 401 `KEY_INVALID`, 403 `KEY_REJECTED`, 404 `MODEL_NOT_FOUND`, 402 and 429 `QUOTA`, 400 `BAD_REQUEST`, 5xx (incl. Anthropic 529) `SERVER`, offline `OFFLINE`, timeout `TIMEOUT`, else `UNKNOWN`. Gemini keeps its own table.
+
+**Presets (fast / better; effort):**
+- OpenAI: `gpt-6-luna` (`"none"`) / `gpt-6.1-terra` (`"low"`)
+- OpenRouter: `nvidia/nemotron-3.5-super-vl:free` / `google/gemma-4-31b-it:free` (no effort field; reasoning disabled)
+- Anthropic: `claude-haiku-5-5` (`"low"`) / `claude-sonnet-5-5` (`"low"`)
+- Gemini unchanged. Custom model IDs per provider are allowed; custom effort = `"low"` for OpenAI/Anthropic.
+OpenRouter free models change often; the custom ID is the escape hatch.

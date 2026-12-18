@@ -14,7 +14,7 @@ Owner: a beginner on Windows (Antigravity + Android Studio), test phone **POCO F
 
 - Two modules. `:core` = pure Kotlin/JVM, **no `android.*`/`androidx.*` imports**: every rule, threshold, formula, request/response format and error mapping lives here. `:app` = Compose UI, CameraX, sensors, ML Kit, HTTP, Keystore; it converts platform data to `:core` types and draws results. Never put decision logic in `:app`.
 - The numbers in `.agents/rules/guide-engine.md` and `.agents/rules/ai-scan.md` are the spec. The JSON fixtures under `core/src/test/resources/` are **pinned**: never edit an expected value to make a test pass. If you think the spec is wrong, stop and explain.
-- Network: only `https://generativelanguage.googleapis.com/` and only after a user tap (Scan / Test key). No analytics, crash SDKs, ads, Firebase, or own server.
+- Network: only `generativelanguage.googleapis.com`, `api.openai.com`, `openrouter.ai`, `api.anthropic.com` on user tap (Scan / Test key). No analytics, crash SDKs, ads, Firebase, or server.
 - The API key: Keystore-encrypted, never logged, never in backups, never in Git, never in test fixtures. Log tag `Keenframe`; log status codes, not bodies, keys, or images.
 - Dependencies: only those listed in ADR-05. A new dependency needs an ADR and the owner's OK first. Add versions only through `gradle/libs.versions.toml`; never bump AGP/Kotlin/Gradle versions unless the task says so.
 - Permissions: `CAMERA`, `INTERNET`, and `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="28"` only (ADR-15). Anything else needs an ADR.

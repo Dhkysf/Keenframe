@@ -28,11 +28,12 @@ core/
     camera/  FovTest.kt
     manual/  ManualStopsTest.kt  EquivalentExposureTest.kt
     guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt  TargetFrameTest.kt  FrameFromSubjectTest.kt  GyroTrackerTest.kt
-    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt  ScanHelpersTest.kt
+    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt  ScanHelpersTest.kt  ProviderRequestTest.kt  ProviderValidatorTest.kt  ProviderErrorsTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
     scan/   target_cases.json  request_golden.json  expected.json  error_cases.json  equivalent_exposure_cases.json
             responses/S01.json ... S13.json
+            providers/request_golden.json  expected.json  error_cases.json  responses/PO01..PO07.json  PA01..PA04.json
     README.md
 app/
   build.gradle.kts

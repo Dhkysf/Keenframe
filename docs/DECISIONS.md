@@ -102,3 +102,8 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Decision:** A user-drawn box ("Your frame") marks the subject, not the final crop. Keenframe builds a square photo frame around it where the subject's larger side fills `SUBJECT_FILL = 0.4` (40 % of the frame width, capped at frame size 1.0) and places the subject on the active Composition point (Thirds or Center), read at creation time. The subject centre is tracked as a second angular target and drawn as an accent dot. AI Scan boxes keep the crop meaning (Gemini already returns a full composition).
 - **Why:** Owner feedback after P06c: drawing tightly around a cup on a desk forced 2.7–3× digital zoom and cropped out all surroundings, and gyro tracking cannot see the user stepping closer (ADR-07). A subject-plus-context frame matches what people expect from drawing around what caught their eye.
 - **Revisit when:** Revisit the `0.4` fill value after more real-world shooting.
+
+## ADR-21: Scan supports four bring-your-own-key providers
+- **Decision:** Scan supports Gemini, OpenAI, OpenRouter (OpenAI-compatible), and Anthropic, with one key per provider, all over plain HTTPS directly from the phone and no Keenframe server.
+- **Why:** The owner's Gemini key is refused for generation by Google (403), and the owner and a friend test with OpenRouter and Anthropic keys. OpenRouter's `:free` models give a no-cost option (20 requests/min, 50/day on accounts with less than $10 of credits, per OpenRouter's limits page, checked 2026-12-18).
+- **Consequences:** `AGENTS.md` §2 network rule extends to `api.openai.com`, `openrouter.ai`, and `api.anthropic.com`. ADR-04 is superseded only in its "Gemini only" part.
