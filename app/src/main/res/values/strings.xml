@@ -9,4 +9,17 @@
     <string name="camera_permission_rationale">Keenframe needs the camera to show a live preview and inspect your device\'s camera capabilities.</string>
     <string name="open_settings">Open settings</string>
     <string name="camera_error">Could not start camera preview.</string>
+    <string name="flash_off">Flash off</string>
+    <string name="flash_auto">Flash auto</string>
+    <string name="flash_on">Flash on</string>
+    <string name="flash_label_off">Off</string>
+    <string name="flash_label_auto">Auto</string>
+    <string name="flash_label_on">On</string>
+    <string name="aspect_ratio_cd">Aspect ratio %1$s</string>
+    <string name="take_photo">Take photo</string>
+    <string name="switch_camera">Switch camera</string>
+    <string name="open_last_photo">Open last photo</string>
+    <string name="no_last_photo">No photo taken yet</string>
+    <string name="zoom_reset_cd">Zoom %1$s, tap to reset</string>
+    <string name="capture_save_error">Couldn\'t save the photo</string>
 </resources>

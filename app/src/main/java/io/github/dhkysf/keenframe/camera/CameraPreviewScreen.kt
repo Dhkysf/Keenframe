@@ -1,69 +1,201 @@
 package io.github.dhkysf.keenframe.camera
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.net.Uri
+import android.os.Build
 import android.util.Log
+import android.view.OrientationEventListener
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
-import androidx.camera.core.CameraSelector
-import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
-import androidx.camera.lifecycle.ProcessCameraProvider
-import androidx.camera.lifecycle.awaitInstance
+import androidx.camera.viewfinder.core.FocusState
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.R
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.util.Locale
 
 @Composable
 fun CameraPreviewScreen(
+    viewModel: CameraViewModel,
     onOpenReport: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
-    var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
-    var hasError by remember { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
+    val uiState by viewModel.uiState.collectAsState()
 
-    LaunchedEffect(lifecycleOwner) {
-        var provider: ProcessCameraProvider? = null
-        try {
-            provider = ProcessCameraProvider.awaitInstance(context)
-            val preview = Preview.Builder().build().apply {
-                setSurfaceProvider { request -> surfaceRequest = request }
+    val binder = remember { CameraBinder() }
+    var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
+    var showShutterFlash by remember { mutableStateOf(false) }
+    val snackbarHostState = remember { SnackbarHostState() }
+    val saveErrorText = stringResource(R.string.capture_save_error)
+
+    val triggerCapture = remember(binder, viewModel, context) {
+        {
+            if (!uiState.isCapturing) {
+                viewModel.onCaptureStarted()
+                scope.launch {
+                    showShutterFlash = true
+                    delay(100L)
+                    showShutterFlash = false
+                }
+                binder.takePhoto(
+                    context = context,
+                    onSaved = { uri ->
+                        scope.launch {
+                            val thumb = uri?.let { decodeThumbnail(context, it) }
+                            viewModel.onCaptureSaved(uri, thumb)
+                        }
+                    },
+                    onError = { _ -> viewModel.onCaptureFailed() }
+                )
             }
-            provider.unbindAll()
-            provider.bindToLifecycle(
-                lifecycleOwner,
-                CameraSelector.DEFAULT_BACK_CAMERA,
-                preview
+        }
+    }
+
+    val writePermissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted) {
+            triggerCapture()
+        } else {
+            viewModel.onCaptureFailed()
+        }
+    }
+
+    LaunchedEffect(lifecycleOwner, uiState.isBackCamera, uiState.aspectRatio) {
+        surfaceRequest = null
+        try {
+            val info = binder.bind(
+                context = context,
+                lifecycleOwner = lifecycleOwner,
+                isBackCamera = uiState.isBackCamera,
+                aspectRatio = uiState.aspectRatio,
+                flashOption = uiState.backFlashMode,
+                onSurfaceRequest = { request -> surfaceRequest = request }
+            )
+            viewModel.onCameraBound(
+                hasFlashUnit = info.hasFlashUnit,
+                supportsAutoFocus = info.supportsAutoFocus
             )
             awaitCancellation()
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
             Log.e("Keenframe", "Preview bind failed: ${e.javaClass.simpleName}")
-            hasError = true
+            viewModel.onBindError()
         } finally {
-            provider?.unbindAll()
+            binder.unbind()
+        }
+    }
+
+    LaunchedEffect(uiState.activeFlashMode, uiState.isBackCamera, uiState.hasFlashUnit) {
+        binder.setFlashMode(
+            flashOption = uiState.backFlashMode,
+            enabled = uiState.isBackCamera && uiState.hasFlashUnit
+        )
+    }
+
+    LaunchedEffect(uiState.captureErrorSeq) {
+        if (uiState.captureErrorSeq > 0L) {
+            snackbarHostState.showSnackbar(saveErrorText)
+        }
+    }
+
+    val focusRing = uiState.focusRing
+    LaunchedEffect(focusRing?.id, focusRing?.focusState) {
+        if (focusRing != null && focusRing.focusState != FocusState.STARTED) {
+            delay(1000L)
+            viewModel.clearFocusRing()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, context) {
+        val listener = object : OrientationEventListener(context) {
+            override fun onOrientationChanged(orientation: Int) {
+                if (orientation != ORIENTATION_UNKNOWN) {
+                    binder.setTargetRotation(orientationToSurfaceRotation(orientation))
+                }
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> if (listener.canDetectOrientation()) listener.enable()
+                Lifecycle.Event.ON_PAUSE -> listener.disable()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+            listener.canDetectOrientation()
+        ) {
+            listener.enable()
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            listener.disable()
         }
     }
 
@@ -72,39 +204,320 @@ fun CameraPreviewScreen(
             .fillMaxSize()
             .background(Color.Black)
     ) {
-        val request = surfaceRequest
-        if (request != null) {
-            CameraXViewfinder(
-                surfaceRequest = request,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else if (hasError) {
-            Text(
-                text = stringResource(R.string.camera_error),
-                color = Color.White,
-                modifier = Modifier
-                    .align(Alignment.Center)
-                    .padding(24.dp)
-            )
+        Box(
+            modifier = Modifier
+                .align(Alignment.Center)
+                .fillMaxWidth()
+                .aspectRatio(uiState.aspectRatio.viewfinderRatio)
+                .clip(RoundedCornerShape(0.dp))
+        ) {
+            val request = surfaceRequest
+            if (request != null) {
+                CameraXViewfinder(
+                    surfaceRequest = request,
+                    modifier = Modifier.fillMaxSize(),
+                    alignment = Alignment.Center,
+                    contentScale = ContentScale.Crop,
+                    isTapToFocusEnabled = uiState.supportsAutoFocus,
+                    onTapToFocus = viewModel::onTapToFocus,
+                    isPinchToZoomEnabled = true,
+                    onZoomRatioChanged = viewModel::onZoomRatioChanged
+                )
+            } else if (uiState.hasError) {
+                Text(
+                    text = stringResource(R.string.camera_error),
+                    color = Color.White,
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(24.dp)
+                )
+            }
+
+            if (focusRing != null) {
+                val ringColor = when (focusRing.focusState) {
+                    FocusState.FOCUSED -> Color(0xFF4CAF50)
+                    FocusState.NOT_FOCUSED, FocusState.FAILED -> Color(0xFFE53935)
+                    else -> Color.White
+                }
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    drawCircle(
+                        color = ringColor,
+                        radius = 32.dp.toPx(),
+                        center = focusRing.position,
+                        style = Stroke(width = 2.dp.toPx())
+                    )
+                }
+            }
+
+            if (showShutterFlash) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.45f))
+                )
+            }
         }
 
-        TextButton(
-            onClick = onOpenReport,
+        TopControlsBar(
+            uiState = uiState,
+            onCycleFlash = viewModel::cycleFlash,
+            onCycleAspectRatio = viewModel::cycleAspectRatio,
+            onOpenReport = onOpenReport,
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
                 .statusBarsPadding()
-                .padding(16.dp)
-                .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                .background(
-                    color = Color.Black.copy(alpha = 0.65f),
-                    shape = RoundedCornerShape(24.dp)
-                )
-        ) {
-            Text(
-                text = stringResource(R.string.camera_report),
-                color = Color.White,
-                modifier = Modifier.padding(horizontal = 8.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
+        )
+
+        BottomControlsBar(
+            uiState = uiState,
+            onResetZoom = {
+                binder.setZoomRatio(1.0f)
+                viewModel.resetZoomState()
+            },
+            onOpenThumbnail = {
+                val uri = uiState.lastPhotoUri ?: return@BottomControlsBar
+                openInGallery(context, uri)
+            },
+            onShutterClick = {
+                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                } else {
+                    triggerCapture()
+                }
+            },
+            onSwitchCamera = viewModel::toggleCamera,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 24.dp)
+        )
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+        )
+    }
+}
+
+@Composable
+private fun TopControlsBar(
+    uiState: CameraUiState,
+    onCycleFlash: () -> Unit,
+    onCycleAspectRatio: () -> Unit,
+    onOpenReport: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (uiState.hasFlashUnit && uiState.isBackCamera) {
+            val (labelRes, cdRes) = when (uiState.backFlashMode) {
+                FlashOption.OFF -> R.string.flash_label_off to R.string.flash_off
+                FlashOption.AUTO -> R.string.flash_label_auto to R.string.flash_auto
+                FlashOption.ON -> R.string.flash_label_on to R.string.flash_on
+            }
+            val cd = stringResource(cdRes)
+            OverlayPillButton(
+                text = stringResource(labelRes),
+                contentDescription = cd,
+                onClick = onCycleFlash
             )
+        } else {
+            Spacer(modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp))
         }
+
+        val ratioCd = stringResource(R.string.aspect_ratio_cd, uiState.aspectRatio.label)
+        OverlayPillButton(
+            text = uiState.aspectRatio.label,
+            contentDescription = ratioCd,
+            enabled = !uiState.isCapturing,
+            onClick = onCycleAspectRatio
+        )
+
+        OverlayPillButton(
+            text = stringResource(R.string.camera_report),
+            contentDescription = stringResource(R.string.camera_report),
+            onClick = onOpenReport
+        )
+    }
+}
+
+@Composable
+private fun BottomControlsBar(
+    uiState: CameraUiState,
+    onResetZoom: () -> Unit,
+    onOpenThumbnail: () -> Unit,
+    onShutterClick: () -> Unit,
+    onSwitchCamera: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        val zoomLabel = String.format(Locale.ROOT, "%.1f×", uiState.zoomRatio)
+        val zoomCd = stringResource(R.string.zoom_reset_cd, zoomLabel)
+        OverlayPillButton(
+            text = zoomLabel,
+            contentDescription = zoomCd,
+            onClick = onResetZoom,
+            modifier = Modifier.padding(bottom = 16.dp)
+        )
+
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 32.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val thumbCd = if (uiState.lastPhotoUri != null) {
+                stringResource(R.string.open_last_photo)
+            } else {
+                stringResource(R.string.no_last_photo)
+            }
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
+                    .semantics { contentDescription = thumbCd }
+                    .clickable(
+                        enabled = uiState.lastPhotoUri != null,
+                        role = Role.Button,
+                        onClick = onOpenThumbnail
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                val bmp = uiState.lastPhotoThumbnail
+                if (bmp != null) {
+                    Image(
+                        bitmap = bmp.asImageBitmap(),
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+            }
+
+            val shutterCd = stringResource(R.string.take_photo)
+            Box(
+                modifier = Modifier
+                    .size(72.dp)
+                    .clip(CircleShape)
+                    .border(4.dp, Color.White, CircleShape)
+                    .padding(6.dp)
+                    .clip(CircleShape)
+                    .background(if (uiState.isCapturing) Color.White.copy(alpha = 0.4f) else Color.White)
+                    .semantics { contentDescription = shutterCd }
+                    .clickable(
+                        enabled = !uiState.isCapturing,
+                        role = Role.Button,
+                        onClick = onShutterClick
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                if (uiState.isCapturing) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(28.dp),
+                        color = Color.Black,
+                        strokeWidth = 2.5.dp
+                    )
+                }
+            }
+
+            val switchCd = stringResource(R.string.switch_camera)
+            Box(
+                modifier = Modifier
+                    .size(48.dp)
+                    .clip(CircleShape)
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .semantics { contentDescription = switchCd }
+                    .clickable(
+                        enabled = !uiState.isCapturing,
+                        role = Role.Button,
+                        onClick = onSwitchCamera
+                    ),
+                contentAlignment = Alignment.Center
+            ) {
+                Canvas(modifier = Modifier.size(22.dp)) {
+                    val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                    val inset = 2.dp.toPx()
+                    val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                    drawArc(
+                        color = Color.White,
+                        startAngle = 35f,
+                        sweepAngle = 115f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = stroke
+                    )
+                    drawArc(
+                        color = Color.White,
+                        startAngle = 215f,
+                        sweepAngle = 115f,
+                        useCenter = false,
+                        topLeft = Offset(inset, inset),
+                        size = arcSize,
+                        style = stroke
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun OverlayPillButton(
+    text: String,
+    contentDescription: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true
+) {
+    TextButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = modifier
+            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            .background(
+                color = Color.Black.copy(alpha = 0.65f),
+                shape = RoundedCornerShape(24.dp)
+            )
+            .semantics { this.contentDescription = contentDescription }
+    ) {
+        Text(
+            text = text,
+            color = Color.White,
+            fontSize = 13.sp,
+            modifier = Modifier.padding(horizontal = 6.dp)
+        )
+    }
+}
+
+private fun openInGallery(context: android.content.Context, uri: Uri) {
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(uri, "image/jpeg")
+        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+    }
+    try {
+        context.startActivity(intent)
+    } catch (_: ActivityNotFoundException) {
+        // No gallery app available
     }
 }

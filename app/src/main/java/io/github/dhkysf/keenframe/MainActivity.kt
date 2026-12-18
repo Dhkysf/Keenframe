@@ -42,12 +42,18 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.camera.CameraPreviewScreen
+import io.github.dhkysf.keenframe.camera.CameraViewModel
 import io.github.dhkysf.keenframe.diagnostics.CameraReportScreen
 import io.github.dhkysf.keenframe.ui.theme.KeenframeTheme
 
 class MainActivity : ComponentActivity() {
+    private val cameraViewModel: CameraViewModel by lazy {
+        ViewModelProvider(this)[CameraViewModel::class.java]
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -56,14 +62,14 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             KeenframeTheme {
-                KeenframeRoot()
+                KeenframeRoot(cameraViewModel = cameraViewModel)
             }
         }
     }
 }
 
 @Composable
-private fun KeenframeRoot() {
+private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -115,7 +121,10 @@ private fun KeenframeRoot() {
             }
         )
         showReport -> CameraReportScreen(onBack = { showReport = false })
-        else -> CameraPreviewScreen(onOpenReport = { showReport = true })
+        else -> CameraPreviewScreen(
+            viewModel = cameraViewModel,
+            onOpenReport = { showReport = true }
+        )
     }
 }
 

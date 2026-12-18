@@ -9,4 +9,17 @@
     <string name="camera_permission_rationale">Keenframe memerlukan kamera untuk menampilkan pratinjau langsung dan memeriksa kemampuan kamera perangkat Anda.</string>
     <string name="open_settings">Buka pengaturan</string>
     <string name="camera_error">Tidak dapat memulai pratinjau kamera.</string>
+    <string name="flash_off">Kilat mati</string>
+    <string name="flash_auto">Kilat otomatis</string>
+    <string name="flash_on">Kilat nyala</string>
+    <string name="flash_label_off">Mati</string>
+    <string name="flash_label_auto">Auto</string>
+    <string name="flash_label_on">Nyala</string>
+    <string name="aspect_ratio_cd">Rasio aspek %1$s</string>
+    <string name="take_photo">Ambil foto</string>
+    <string name="switch_camera">Ganti kamera</string>
+    <string name="open_last_photo">Buka foto terakhir</string>
+    <string name="no_last_photo">Belum ada foto</string>
+    <string name="zoom_reset_cd">Zoom %1$s, ketuk untuk reset</string>
+    <string name="capture_save_error">Tidak dapat menyimpan foto</string>
 </resources>
