@@ -7,6 +7,7 @@ description: Smoked-glass UI design tokens, sizes, backdrop blur rules, and came
 # Smoked-Glass UI Design
 
 - **Tokens (`ui/glass/Glass.kt`):** Accent `#FFC94D` (`GlassAccent`), on-accent `#141414` (`GlassOnAccent`), text white.
+- **Text on glass:** white ≥ 92 % alpha. Amber only for fills (with #141414 text), icons, rings, borders, never for text on glass.
 - **Glass surface:** `HazeStyle(backgroundColor = Black, tint = #990C0C10, blurRadius = 20.dp, noiseFactor = 0.05f, fallbackTint = #B30C0C10)`, 1 dp white 18 % border, top highlight (white 8 % → 0 over top half).
 - **Shapes & sizes:** Circle/capsule for pills and icon buttons (44 dp visual, ≥ 48 dp touch target, including 44 dp thumbnail with 1.5 dp white 60 % border); 24 dp rounded corners for cards (`ScanTipCard`, `ManualPanel`); 32 dp visual height for `GlassChip` (48 dp touch if clickable); 72 dp shutter; 13 sp Medium labels, 12 sp SemiBold chips.
 - **Backdrop blur:** One `rememberHazeState()` in `CameraPreviewScreen`; `Modifier.hazeSource` only on `CameraXViewfinder` with `ImplementationMode.EMBEDDED` when "Glass blur" is ON (`EXTERNAL` + fallback tint when OFF).

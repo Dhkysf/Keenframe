@@ -131,6 +131,7 @@ import io.github.dhkysf.keenframe.ui.glass.GlassControlHeight
 import io.github.dhkysf.keenframe.ui.glass.GlassIconButton
 import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassPill
+import io.github.dhkysf.keenframe.ui.glass.GlassSecondaryText
 import io.github.dhkysf.keenframe.ui.glass.GlassSnackbar
 import io.github.dhkysf.keenframe.ui.glass.GlassTouchMinSize
 import io.github.dhkysf.keenframe.ui.glass.glass
@@ -996,7 +997,8 @@ private fun TopControlsBar(
             contentDescription = guideCd,
             hazeState = hazeState,
             onClick = onToggleGuide,
-            textColor = if (uiState.guideEnabled) GlassAccent else Color.White
+            borderColor = if (uiState.guideEnabled) GlassAccent else GlassBorder,
+            borderWidth = if (uiState.guideEnabled) 1.5.dp else 1.dp
         )
 
         GlassIconButton(
@@ -1101,7 +1103,7 @@ private fun BottomControlsBar(
                                         if (presetEvDelta > 0.0) R.string.manual_preset_darker
                                         else R.string.manual_preset_brighter
                                     ),
-                                    color = Color.White.copy(alpha = 0.85f),
+                                    color = GlassSecondaryText,
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
@@ -1110,7 +1112,7 @@ private fun BottomControlsBar(
                             if (uiState.manualPresetBracePhone) {
                                 Text(
                                     text = stringResource(R.string.manual_preset_brace_phone),
-                                    color = Color.White.copy(alpha = 0.85f),
+                                    color = GlassSecondaryText,
                                     fontSize = 11.sp,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis

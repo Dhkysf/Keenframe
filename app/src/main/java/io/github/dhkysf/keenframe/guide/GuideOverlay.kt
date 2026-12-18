@@ -56,6 +56,7 @@ import io.github.dhkysf.keenframe.core.guide.PlacementStatus
 import io.github.dhkysf.keenframe.core.guide.TARGET_DIGITAL_ZOOM_NOTE
 import io.github.dhkysf.keenframe.core.guide.levelRaw
 import io.github.dhkysf.keenframe.ui.glass.GlassChip
+import io.github.dhkysf.keenframe.ui.glass.GlassSecondaryText
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
@@ -425,7 +426,7 @@ fun GuideOverlay(
                 GlassChip(
                     text = stringResource(R.string.target_digital_zoom_note),
                     hazeState = hazeState,
-                    textColor = Color.White.copy(alpha = 0.9f)
+                    textColor = GlassSecondaryText
                 )
             }
         }

@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -36,6 +35,7 @@ import io.github.dhkysf.keenframe.core.manual.formatShutter
 import io.github.dhkysf.keenframe.ui.glass.GlassAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassCardShape
 import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
+import io.github.dhkysf.keenframe.ui.glass.GlassSecondaryText
 import io.github.dhkysf.keenframe.ui.glass.glass
 import kotlin.math.roundToInt
 
@@ -102,7 +102,7 @@ fun ManualPanel(
                         .defaultMinSize(minHeight = 48.dp)
                         .clip(RoundedCornerShape(12.dp))
                         .background(
-                            if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                            if (isSelected) GlassAccent
                             else Color.Transparent
                         )
                         .semantics { selected = isSelected }
@@ -111,7 +111,7 @@ fun ManualPanel(
                 ) {
                     Text(
                         text = stringResource(tab.labelRes),
-                        color = if (isSelected) MaterialTheme.colorScheme.primary else Color.White,
+                        color = if (isSelected) GlassOnAccent else Color.White,
                         fontSize = 13.sp,
                         fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                     )
@@ -147,7 +147,7 @@ fun ManualPanel(
                     }
                     Text(
                         text = stringResource(R.string.manual_iso_help),
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = GlassSecondaryText,
                         fontSize = 12.sp
                     )
                 }
@@ -180,7 +180,7 @@ fun ManualPanel(
                     }
                     Text(
                         text = stringResource(R.string.manual_shutter_help),
-                        color = Color.White.copy(alpha = 0.8f),
+                        color = GlassSecondaryText,
                         fontSize = 12.sp
                     )
                 }
@@ -220,7 +220,7 @@ fun ManualPanel(
                 }
                 Text(
                     text = stringResource(R.string.manual_wb_help),
-                    color = Color.White.copy(alpha = 0.8f),
+                    color = GlassSecondaryText,
                     fontSize = 12.sp
                 )
             }

@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
@@ -32,6 +33,7 @@ import io.github.dhkysf.keenframe.guide.formatEv
 import io.github.dhkysf.keenframe.ui.glass.GlassAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassCardShape
 import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
+import io.github.dhkysf.keenframe.ui.glass.GlassSecondaryText
 import io.github.dhkysf.keenframe.ui.glass.glass
 import java.util.Locale
 
@@ -87,7 +89,8 @@ fun ScanTipCard(
             ) {
                 Text(
                     text = stringResource(if (expanded) R.string.scan_less else R.string.scan_more),
-                    color = GlassAccent
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
             TextButton(
@@ -113,7 +116,8 @@ fun ScanTipCard(
                 Text(
                     text = stringResource(R.string.scan_keep_framing),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary,
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -142,7 +146,7 @@ fun ScanTipCard(
                 Text(
                     text = stringResource(R.string.scan_low_confidence),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.75f)
+                    color = GlassSecondaryText
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -151,7 +155,8 @@ fun ScanTipCard(
                 Text(
                     text = stringResource(R.string.scan_keep_framing),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.primary
+                    color = Color.White,
+                    fontWeight = FontWeight.SemiBold
                 )
                 Spacer(modifier = Modifier.height(4.dp))
             }
@@ -169,7 +174,7 @@ fun ScanTipCard(
             Text(
                 text = angleText(result.angle),
                 style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.85f)
+                color = GlassSecondaryText
             )
 
             if (showFlashSuggestion && result.flash != currentFlash.name.lowercase()) {
@@ -181,7 +186,7 @@ fun ScanTipCard(
                 Text(
                     text = stringResource(R.string.scan_flash_suggestion, flashLabel),
                     style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.85f),
+                    color = GlassSecondaryText,
                     modifier = Modifier.padding(top = 2.dp)
                 )
             }

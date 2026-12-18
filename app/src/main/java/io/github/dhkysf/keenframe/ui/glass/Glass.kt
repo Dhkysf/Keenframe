@@ -31,6 +31,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
@@ -44,6 +45,7 @@ val GlassTint = Color(0x990C0C10)
 val GlassFallbackTint = Color(0xB30C0C10)
 val GlassBorder = Color.White.copy(alpha = 0.18f)
 val GlassHighlightTop = Color.White.copy(alpha = 0.08f)
+val GlassSecondaryText = Color.White.copy(alpha = 0.92f)
 
 val GlassCardShape = RoundedCornerShape(24.dp)
 val GlassControlHeight = 44.dp
@@ -58,7 +60,12 @@ val GlassStyle = HazeStyle(
     fallbackTint = HazeTint(GlassFallbackTint)
 )
 
-fun Modifier.glass(shape: Shape, hazeState: HazeState?): Modifier = this
+fun Modifier.glass(
+    shape: Shape,
+    hazeState: HazeState?,
+    borderColor: Color = GlassBorder,
+    borderWidth: Dp = 1.dp
+): Modifier = this
     .clip(shape)
     .then(
         if (hazeState != null) {
@@ -68,7 +75,7 @@ fun Modifier.glass(shape: Shape, hazeState: HazeState?): Modifier = this
         }
     )
     .background(Brush.verticalGradient(0f to GlassHighlightTop, 0.5f to Color.Transparent))
-    .border(1.dp, GlassBorder, shape)
+    .border(borderWidth, borderColor, shape)
 
 @Composable
 fun GlassPill(
@@ -78,7 +85,9 @@ fun GlassPill(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    textColor: Color = Color.White
+    textColor: Color = Color.White,
+    borderColor: Color = GlassBorder,
+    borderWidth: Dp = 1.dp
 ) {
     Box(
         modifier = modifier
@@ -90,7 +99,7 @@ fun GlassPill(
         Box(
             modifier = Modifier
                 .height(GlassControlHeight)
-                .glass(CircleShape, hazeState)
+                .glass(CircleShape, hazeState, borderColor, borderWidth)
                 .padding(horizontal = 16.dp),
             contentAlignment = Alignment.Center
         ) {
@@ -247,7 +256,7 @@ fun GlassSnackbar(
             ) {
                 Text(
                     text = actionLabel,
-                    color = GlassAccent,
+                    color = Color.White,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold
                 )
