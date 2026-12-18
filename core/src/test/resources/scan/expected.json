@@ -202,6 +202,57 @@
           "BAD_EV"
         ]
       }
+    },
+    "S12": {
+      "desc": "confidence missing -> BAD_CONFIDENCE and LOW_CONFIDENCE",
+      "expect": {
+        "ok": true,
+        "frame": [
+          0.55,
+          0.3,
+          0.85,
+          0.6
+        ],
+        "angle": "eye_level",
+        "sceneType": "landscape",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.0,
+        "subject": "red boat",
+        "warnings": [
+          "BAD_CONFIDENCE",
+          "LOW_CONFIDENCE"
+        ]
+      }
+    },
+    "S13": {
+      "desc": "scene_type null counts as missing",
+      "expect": {
+        "ok": true,
+        "frame": [
+          0.55,
+          0.3,
+          0.85,
+          0.6
+        ],
+        "angle": "eye_level",
+        "sceneType": "general",
+        "flash": "off",
+        "ev": -0.5,
+        "tips": [
+          "Put the boat on the right third.",
+          "Keep the horizon straight.",
+          "Expose for the sky."
+        ],
+        "confidence": 0.82,
+        "subject": "red boat",
+        "warnings": []
+      }
     }
   },
   "ev_with_step_1_3": {

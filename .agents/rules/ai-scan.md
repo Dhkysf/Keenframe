@@ -34,11 +34,11 @@ Input: the raw `generateContent` response JSON, device EV step and range.
 3. Text = concatenation of `parts[].text` where `thought != true`. Blank → `EMPTY`. Not a JSON object → `BAD_JSON`.
 4. `frame_box_2d`: must be 4 numbers (not booleans), else `frame = null` + warning `BAD_BOX`. Clamp each to 0..1000. Need `ymin < ymax` and `xmin < xmax`, else `BAD_BOX`. Convert to normalized `l=xmin/1000, t=ymin/1000, r=xmax/1000, b=ymax/1000`. If `max(w,h) > 0.97` → `frame = null` + `KEEP_FRAMING`. Else if `max(w,h) < 0.1` add `BOX_TOO_SMALL`; then `frame = squareBox(...)` (guide-engine §E.1).
 5. `angle` not in the enum → `eye_level` + `BAD_ANGLE`.
-6. `scene_type` missing → `general` (no warning); present but not in the enum → `general` + `BAD_SCENE`.
+6. `scene_type` missing or null → `general` (no warning); present but not in the enum → `general` + `BAD_SCENE`.
 7. `flash` not in the enum or missing → `auto` (no warning).
 8. `exposure_ev` not a number → `0.0` + `BAD_EV`; else clamp to [−2, 2], then snap to the device step/range (guide-engine §C snap).
 9. `tips`: keep the first 3 non-blank strings; collapse runs of whitespace to one space; trim; if longer than 90 code points, cut to 89 and append `…`.
-10. `confidence` not a number → `0.0` + `BAD_CONFIDENCE`; else clamp to [0, 1] and round to 2 decimals. `< 0.3` adds `LOW_CONFIDENCE`.
+10. `confidence` not a number → `0.0` + `BAD_CONFIDENCE`; else clamp to [0, 1] and round to 2 decimals. `< 0.3` adds `LOW_CONFIDENCE` (this also applies after `BAD_CONFIDENCE`, so both warnings appear).
 11. `subject`: string or empty; trimmed; same truncation rule at 60.
 12. Warnings keep the order in which the steps above add them.
 

@@ -47,8 +47,8 @@ class FixturesTest {
 
         val expected = loadJson("scan/expected.json").jsonObject
         val expectedCases = expected.getValue("cases").jsonObject
-        assertEquals(11, expectedCases.size)
-        for (i in 1..11) {
+        assertEquals(13, expectedCases.size)
+        for (i in 1..13) {
             val id = "S%02d".format(i)
             assertTrue(expectedCases.containsKey(id), "Missing $id in scan/expected.json")
             loadJson("scan/responses/$id.json")

@@ -21,7 +21,7 @@ description: Test layout, how to load the pinned JSON fixtures, tolerances, fail
 | `guide/combine_cases.json` | guide-engine §D | C01–C07 + ready sequence (8 steps) |
 | `scan/target_cases.json` | guide-engine §E | square_box (5) + T01–T07 |
 | `scan/request_golden.json` | ai-scan Request | R01, R02, test_key |
-| `scan/responses/S01..S11.json` + `scan/expected.json` | ai-scan Response validation | S01–S11 (+ EV with step 1/3 for S01, S03) |
+| `scan/responses/S01..S13.json` + `scan/expected.json` | ai-scan Response validation | S01–S13 (+ EV with step 1/3 for S01, S03) |
 | `scan/error_cases.json` | ai-scan Errors | 10 |
 | `scan/equivalent_exposure_cases.json` | ai-scan Scene presets | X01–X05 |
 
