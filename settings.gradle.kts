@@ -24,3 +24,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "Keenframe"
 include(":app")
+include(":core")
