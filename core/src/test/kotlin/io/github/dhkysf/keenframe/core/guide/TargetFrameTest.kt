@@ -78,6 +78,12 @@ class TargetFrameTest {
         assertFalse(targetExpired(19_999L, AngularTarget(10.0, 0.0, 5.0)), "19999 ms, yaw 10")
         assertTrue(targetExpired(20_001L, AngularTarget(0.0, 0.0, 5.0)), "20001 ms")
         assertTrue(targetExpired(0L, AngularTarget(46.0, 0.0, 5.0)), "yaw 46")
+        assertTrue(targetExpired(0L, AngularTarget(0.0, 45.1, 5.0)), "pitch +45.1")
+        assertTrue(targetExpired(0L, AngularTarget(0.0, -45.1, 5.0)), "pitch -45.1")
+        assertFalse(targetExpired(0L, AngularTarget(0.0, 45.0, 5.0)), "pitch +45.0")
+        assertFalse(targetExpired(0L, AngularTarget(0.0, -45.0, 5.0)), "pitch -45.0")
+        assertFalse(targetExpired(0L, AngularTarget(0.0, 44.9, 5.0)), "pitch +44.9")
+        assertFalse(targetExpired(0L, AngularTarget(0.0, -44.9, 5.0)), "pitch -44.9")
     }
 
     @Test

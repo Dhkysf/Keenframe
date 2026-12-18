@@ -44,6 +44,49 @@ class ScanHelpersTest {
     }
 
     @Test
+    fun customModelIdValidationPerProvider() {
+        assertTrue(isValidCustomModelId(ScanProvider.OPENROUTER, "nvidia/nemotron-3.5-super-vl:free"))
+        assertTrue(isValidCustomModelId(ScanProvider.OPENROUTER, "org/model_v1.2:free"))
+
+        for (provider in listOf(ScanProvider.GEMINI, ScanProvider.OPENAI, ScanProvider.ANTHROPIC)) {
+            assertTrue(isValidCustomModelId(provider, "model-1.5"), "$provider valid")
+            assertFalse(isValidCustomModelId(provider, "org/model"), "$provider slash")
+            assertFalse(isValidCustomModelId(provider, "model:free"), "$provider colon")
+            assertFalse(isValidCustomModelId(provider, "model_1"), "$provider underscore")
+        }
+
+        for (provider in ScanProvider.entries) {
+            assertFalse(isValidCustomModelId(provider, ""), "$provider empty")
+            assertFalse(isValidCustomModelId(provider, "Model-1"), "$provider uppercase")
+            assertFalse(isValidCustomModelId(provider, "Nvidia/Model"), "$provider uppercase slash")
+            assertFalse(isValidCustomModelId(provider, "-model"), "$provider leading dash")
+            assertFalse(isValidCustomModelId(provider, ".model"), "$provider leading dot")
+            assertFalse(isValidCustomModelId(provider, "model 1"), "$provider space")
+        }
+    }
+
+    @Test
+    fun resolveModelForEveryProvider() {
+        for (provider in ScanProvider.entries) {
+            assertEquals(provider.fast, resolveModel(provider, ModelChoice.FAST, ""), "$provider FAST")
+            assertEquals(provider.better, resolveModel(provider, ModelChoice.BETTER, ""), "$provider BETTER")
+
+            val validCustom = if (provider == ScanProvider.OPENROUTER) "  org/custom_1:free  " else "  custom-model-1.0  "
+            assertEquals(
+                ProviderPreset(validCustom.trim(), provider.customEffort),
+                resolveModel(provider, ModelChoice.CUSTOM, validCustom),
+                "$provider valid CUSTOM"
+            )
+
+            assertEquals(provider.fast, resolveModel(provider, ModelChoice.CUSTOM, "INVALID"), "$provider invalid CUSTOM")
+            assertEquals(provider.fast, resolveModel(provider, ModelChoice.CUSTOM, ""), "$provider empty CUSTOM")
+            if (provider != ScanProvider.OPENROUTER) {
+                assertEquals(provider.fast, resolveModel(provider, ModelChoice.CUSTOM, "a/b"), "$provider slash CUSTOM")
+            }
+        }
+    }
+
+    @Test
     fun scanLanguageMapping() {
         assertEquals("Indonesian", scanLanguageForLocale("id"))
         assertEquals("Indonesian", scanLanguageForLocale("in"))
