@@ -9,6 +9,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.dhkysf.keenframe.camera.CameraAspectRatio
 import io.github.dhkysf.keenframe.core.guide.Composition
+import io.github.dhkysf.keenframe.core.scan.ModelChoice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -24,7 +25,10 @@ data class AppSettings(
     val exposureHintsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
     val subjectGuideEnabled: Boolean = true,
-    val composition: Composition = Composition.THIRDS
+    val composition: Composition = Composition.THIRDS,
+    val scanModelChoice: ModelChoice = ModelChoice.FAST,
+    val scanCustomModelId: String = "",
+    val scanPrivacyAccepted: Boolean = false
 )
 
 class SettingsRepository(context: Context) {
@@ -40,6 +44,9 @@ class SettingsRepository(context: Context) {
         val GUIDE_HAPTICS = booleanPreferencesKey("guide_haptics")
         val GUIDE_SUBJECT = booleanPreferencesKey("guide_subject")
         val GUIDE_COMPOSITION = stringPreferencesKey("guide_composition")
+        val SCAN_MODEL_CHOICE = stringPreferencesKey("scan_model_choice")
+        val SCAN_CUSTOM_MODEL_ID = stringPreferencesKey("scan_custom_model_id")
+        val SCAN_PRIVACY_ACCEPTED = booleanPreferencesKey("scan_privacy_accepted")
     }
 
     private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
@@ -55,7 +62,10 @@ class SettingsRepository(context: Context) {
             exposureHintsEnabled = prefs[Keys.GUIDE_EXPOSURE] ?: true,
             hapticsEnabled = prefs[Keys.GUIDE_HAPTICS] ?: true,
             subjectGuideEnabled = prefs[Keys.GUIDE_SUBJECT] ?: true,
-            composition = parseComposition(prefs[Keys.GUIDE_COMPOSITION])
+            composition = parseComposition(prefs[Keys.GUIDE_COMPOSITION]),
+            scanModelChoice = parseModelChoice(prefs[Keys.SCAN_MODEL_CHOICE]),
+            scanCustomModelId = prefs[Keys.SCAN_CUSTOM_MODEL_ID].orEmpty(),
+            scanPrivacyAccepted = prefs[Keys.SCAN_PRIVACY_ACCEPTED] ?: false
         )
     }
 
@@ -90,6 +100,18 @@ class SettingsRepository(context: Context) {
     suspend fun setComposition(composition: Composition) {
         dataStore.edit { prefs -> prefs[Keys.GUIDE_COMPOSITION] = composition.name }
     }
+
+    suspend fun setScanModelChoice(choice: ModelChoice) {
+        dataStore.edit { prefs -> prefs[Keys.SCAN_MODEL_CHOICE] = choice.name }
+    }
+
+    suspend fun setScanCustomModelId(modelId: String) {
+        dataStore.edit { prefs -> prefs[Keys.SCAN_CUSTOM_MODEL_ID] = modelId }
+    }
+
+    suspend fun setScanPrivacyAccepted(accepted: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.SCAN_PRIVACY_ACCEPTED] = accepted }
+    }
 }
 
 internal fun parseAspectRatio(name: String?): CameraAspectRatio =
@@ -97,3 +119,6 @@ internal fun parseAspectRatio(name: String?): CameraAspectRatio =
 
 internal fun parseComposition(name: String?): Composition =
     Composition.entries.firstOrNull { it.name == name } ?: Composition.THIRDS
+
+internal fun parseModelChoice(name: String?): ModelChoice =
+    ModelChoice.entries.firstOrNull { it.name == name } ?: ModelChoice.FAST

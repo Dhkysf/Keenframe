@@ -1,29 +1,45 @@
 package io.github.dhkysf.keenframe.settings
 
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -36,9 +52,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.core.guide.Composition
+import io.github.dhkysf.keenframe.core.scan.ModelChoice
+import io.github.dhkysf.keenframe.core.scan.isValidCustomModelId
+import io.github.dhkysf.keenframe.scan.TestKeyState
+import io.github.dhkysf.keenframe.scan.scanErrorMessageRes
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -57,11 +79,33 @@ fun SettingsScreen(
     onSubjectGuideEnabledChange: (Boolean) -> Unit,
     composition: Composition,
     onCompositionChange: (Composition) -> Unit,
+    hasApiKey: Boolean,
+    apiKeyLast4: String,
+    keyCorruptedSeq: Long,
+    testKeyState: TestKeyState,
+    onSaveApiKey: (String) -> Unit,
+    onRemoveApiKey: () -> Unit,
+    onTestApiKey: () -> Unit,
+    scanModelChoice: ModelChoice,
+    onScanModelChoiceChange: (ModelChoice) -> Unit,
+    scanCustomModelId: String,
+    onScanCustomModelIdChange: (String) -> Unit,
     onOpenCameraReport: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val snackbarHostState = remember { SnackbarHostState() }
+    val corruptedText = stringResource(R.string.scan_key_corrupted)
+    var showKeyDialog by remember { mutableStateOf(false) }
+    var showRemoveDialog by remember { mutableStateOf(false) }
+
+    LaunchedEffect(keyCorruptedSeq) {
+        if (keyCorruptedSeq > 0L) {
+            snackbarHostState.showSnackbar(corruptedText)
+        }
+    }
+
     val versionName = remember(context) {
         try {
             context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
@@ -72,6 +116,7 @@ fun SettingsScreen(
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
+        snackbarHost = { SnackbarHost(hostState = snackbarHostState) },
         topBar = {
             TopAppBar(
                 title = { Text(text = stringResource(R.string.settings)) },
@@ -140,6 +185,29 @@ fun SettingsScreen(
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
+            AiScanSettingsSection(
+                hasApiKey = hasApiKey,
+                apiKeyLast4 = apiKeyLast4,
+                testKeyState = testKeyState,
+                onAddOrReplaceKey = { showKeyDialog = true },
+                onRemoveKey = { showRemoveDialog = true },
+                onTestKey = onTestApiKey,
+                onGetFreeKey = {
+                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))
+                    try {
+                        context.startActivity(intent)
+                    } catch (_: ActivityNotFoundException) {
+                        // No browser available
+                    }
+                },
+                modelChoice = scanModelChoice,
+                onModelChoiceChange = onScanModelChoiceChange,
+                customModelId = scanCustomModelId,
+                onCustomModelIdChange = onScanCustomModelIdChange
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
             SectionHeader(title = stringResource(R.string.settings_section_about))
             Row(
                 modifier = Modifier
@@ -174,6 +242,276 @@ fun SettingsScreen(
             }
         }
     }
+
+    if (showKeyDialog) {
+        ApiKeyDialog(
+            onDismiss = { showKeyDialog = false },
+            onSave = { raw ->
+                showKeyDialog = false
+                onSaveApiKey(raw)
+            }
+        )
+    }
+
+    if (showRemoveDialog) {
+        AlertDialog(
+            onDismissRequest = { showRemoveDialog = false },
+            title = { Text(text = stringResource(R.string.scan_remove_key_title)) },
+            text = { Text(text = stringResource(R.string.scan_remove_key_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showRemoveDialog = false
+                        onRemoveApiKey()
+                    }
+                ) {
+                    Text(text = stringResource(R.string.scan_remove_key))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRemoveDialog = false }) {
+                    Text(text = stringResource(R.string.scan_cancel))
+                }
+            }
+        )
+    }
+}
+
+@Composable
+private fun AiScanSettingsSection(
+    hasApiKey: Boolean,
+    apiKeyLast4: String,
+    testKeyState: TestKeyState,
+    onAddOrReplaceKey: () -> Unit,
+    onRemoveKey: () -> Unit,
+    onTestKey: () -> Unit,
+    onGetFreeKey: () -> Unit,
+    modelChoice: ModelChoice,
+    onModelChoiceChange: (ModelChoice) -> Unit,
+    customModelId: String,
+    onCustomModelIdChange: (String) -> Unit
+) {
+    SectionHeader(title = stringResource(R.string.settings_section_ai_scan))
+
+    Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(R.string.scan_api_key_label),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+                Text(
+                    text = if (hasApiKey) {
+                        stringResource(R.string.scan_api_key_masked, apiKeyLast4)
+                    } else {
+                        stringResource(R.string.scan_api_key_none)
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+            TextButton(
+                onClick = onAddOrReplaceKey,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(
+                    text = stringResource(
+                        if (hasApiKey) R.string.scan_replace_key else R.string.scan_add_key
+                    )
+                )
+            }
+        }
+
+        if (hasApiKey) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                OutlinedButton(
+                    onClick = onTestKey,
+                    enabled = testKeyState !is TestKeyState.Testing,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    if (testKeyState is TestKeyState.Testing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.size(8.dp))
+                        Text(text = stringResource(R.string.scan_testing_key))
+                    } else {
+                        Text(text = stringResource(R.string.scan_test_key))
+                    }
+                }
+                TextButton(
+                    onClick = onRemoveKey,
+                    modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.scan_remove_key),
+                        color = MaterialTheme.colorScheme.error
+                    )
+                }
+            }
+        }
+
+        when (testKeyState) {
+            is TestKeyState.Success -> {
+                Text(
+                    text = stringResource(R.string.scan_test_key_ok, testKeyState.modelId),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            is TestKeyState.Error -> {
+                Text(
+                    text = stringResource(scanErrorMessageRes(testKeyState.code)),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(top = 4.dp)
+                )
+            }
+            else -> Unit
+        }
+
+        TextButton(
+            onClick = onGetFreeKey,
+            modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+        ) {
+            Text(text = stringResource(R.string.scan_get_free_key))
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.scan_model_label),
+            style = MaterialTheme.typography.bodyLarge
+        )
+
+        val options = listOf(
+            ModelChoice.FAST to stringResource(R.string.scan_model_fast),
+            ModelChoice.BETTER to stringResource(R.string.scan_model_better),
+            ModelChoice.CUSTOM to stringResource(R.string.scan_model_custom)
+        )
+        options.forEach { (choice, label) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .selectable(
+                        selected = modelChoice == choice,
+                        role = Role.RadioButton,
+                        onClick = { onModelChoiceChange(choice) }
+                    )
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                RadioButton(
+                    selected = modelChoice == choice,
+                    onClick = null
+                )
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(start = 8.dp)
+                )
+            }
+        }
+
+        if (modelChoice == ModelChoice.CUSTOM) {
+            var customDraft by remember(customModelId) { mutableStateOf(customModelId) }
+            val trimmed = customDraft.trim()
+            val isValid = trimmed.isNotEmpty() && isValidCustomModelId(trimmed)
+            OutlinedTextField(
+                value = customDraft,
+                onValueChange = { next ->
+                    customDraft = next
+                    val nextTrimmed = next.trim()
+                    if (isValidCustomModelId(nextTrimmed)) {
+                        onCustomModelIdChange(nextTrimmed)
+                    }
+                },
+                label = { Text(text = stringResource(R.string.scan_model_custom_hint)) },
+                isError = customDraft.isNotEmpty() && !isValid,
+                supportingText = if (customDraft.isNotEmpty() && !isValid) {
+                    { Text(text = stringResource(R.string.scan_model_custom_invalid)) }
+                } else {
+                    null
+                },
+                singleLine = true,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 4.dp)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.scan_privacy_notice),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun ApiKeyDialog(
+    onDismiss: () -> Unit,
+    onSave: (String) -> Unit
+) {
+    var input by remember { mutableStateOf("") }
+    var showEmptyError by remember { mutableStateOf(false) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(R.string.scan_key_dialog_title)) },
+        text = {
+            OutlinedTextField(
+                value = input,
+                onValueChange = {
+                    input = it
+                    showEmptyError = false
+                },
+                label = { Text(text = stringResource(R.string.scan_key_dialog_hint)) },
+                visualTransformation = PasswordVisualTransformation(),
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Password,
+                    autoCorrectEnabled = false
+                ),
+                singleLine = true,
+                isError = showEmptyError,
+                supportingText = if (showEmptyError) {
+                    { Text(text = stringResource(R.string.scan_key_empty_error)) }
+                } else {
+                    null
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        },
+        confirmButton = {
+            TextButton(
+                onClick = {
+                    val trimmed = input.trim()
+                    if (trimmed.isEmpty()) {
+                        showEmptyError = true
+                    } else {
+                        onSave(trimmed)
+                    }
+                }
+            ) {
+                Text(text = stringResource(R.string.scan_save))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(R.string.scan_cancel))
+            }
+        }
+    )
 }
 
 @Composable
