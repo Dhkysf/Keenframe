@@ -77,6 +77,7 @@ data class CameraUiState(
     val captureErrorSeq: Long = 0L,
     val mirrorFrontCamera: Boolean = true,
     val glassBlurEnabled: Boolean = true,
+    val onboardingDone: Boolean = false,
     val isSettingsLoaded: Boolean = false,
     val guideEnabled: Boolean = true,
     val gridEnabled: Boolean = true,
@@ -143,6 +144,7 @@ class CameraViewModel(
                     it.copy(
                         mirrorFrontCamera = settings.mirrorFrontCamera,
                         glassBlurEnabled = settings.glassBlurEnabled,
+                        onboardingDone = settings.onboardingDone,
                         aspectRatio = settings.aspectRatio,
                         gridEnabled = settings.gridEnabled,
                         levelEnabled = settings.levelEnabled,
@@ -218,6 +220,13 @@ class CameraViewModel(
         _uiState.update { it.copy(glassBlurEnabled = enabled) }
         viewModelScope.launch {
             settingsRepository.setGlassBlurEnabled(enabled)
+        }
+    }
+
+    fun setOnboardingDone(done: Boolean) {
+        _uiState.update { it.copy(onboardingDone = done) }
+        viewModelScope.launch {
+            settingsRepository.setOnboardingDone(done)
         }
     }
 

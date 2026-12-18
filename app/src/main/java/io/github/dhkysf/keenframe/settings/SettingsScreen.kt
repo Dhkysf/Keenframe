@@ -97,6 +97,7 @@ fun SettingsScreen(
     scanCustomModelId: String,
     onScanCustomModelIdChange: (String) -> Unit,
     onOpenCameraReport: () -> Unit,
+    onShowIntro: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -255,6 +256,19 @@ fun SettingsScreen(
             ) {
                 Text(
                     text = stringResource(R.string.camera_report),
+                    style = MaterialTheme.typography.bodyLarge
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable(role = Role.Button, onClick = onShowIntro)
+                    .defaultMinSize(minHeight = 48.dp)
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_show_intro),
                     style = MaterialTheme.typography.bodyLarge
                 )
             }

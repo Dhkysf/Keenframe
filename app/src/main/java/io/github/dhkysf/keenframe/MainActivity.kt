@@ -14,13 +14,17 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,12 +56,14 @@ import io.github.dhkysf.keenframe.scan.ScanViewModel
 import io.github.dhkysf.keenframe.settings.ApiKeyStore
 import io.github.dhkysf.keenframe.settings.SettingsRepository
 import io.github.dhkysf.keenframe.settings.SettingsScreen
+import io.github.dhkysf.keenframe.ui.onboarding.OnboardingScreen
 import io.github.dhkysf.keenframe.ui.theme.KeenframeTheme
 
 private enum class AppScreen {
     CAMERA,
     SETTINGS,
-    CAMERA_REPORT
+    CAMERA_REPORT,
+    ONBOARDING
 }
 
 class MainActivity : ComponentActivity() {
@@ -118,8 +124,10 @@ private fun KeenframeRoot(
         hasPermission = granted
     }
 
-    LaunchedEffect(Unit) {
-        if (!hasPermission) {
+    var permissionRequested by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(uiState.isSettingsLoaded, uiState.onboardingDone, hasPermission) {
+        if (uiState.isSettingsLoaded && uiState.onboardingDone && !hasPermission && !permissionRequested) {
+            permissionRequested = true
             launcher.launch(Manifest.permission.CAMERA)
         }
     }
@@ -140,12 +148,24 @@ private fun KeenframeRoot(
     BackHandler(enabled = hasPermission && screen != AppScreen.CAMERA) {
         screen = when (screen) {
             AppScreen.CAMERA_REPORT -> AppScreen.SETTINGS
+            AppScreen.ONBOARDING -> AppScreen.SETTINGS
             AppScreen.SETTINGS -> AppScreen.CAMERA
             AppScreen.CAMERA -> AppScreen.CAMERA
         }
     }
 
     when {
+        !uiState.isSettingsLoaded -> Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .background(androidx.compose.ui.graphics.Color.Black)
+        )
+        !uiState.onboardingDone -> OnboardingScreen(
+            onFinish = { cameraViewModel.setOnboardingDone(true) }
+        )
+        screen == AppScreen.ONBOARDING -> OnboardingScreen(
+            onFinish = { screen = AppScreen.SETTINGS }
+        )
         !hasPermission -> PermissionRationaleScreen(
             onOpenSettings = {
                 val intent = Intent(
@@ -195,6 +215,7 @@ private fun KeenframeRoot(
             scanCustomModelId = uiState.scanCustomModelId,
             onScanCustomModelIdChange = cameraViewModel::setScanCustomModelId,
             onOpenCameraReport = { screen = AppScreen.CAMERA_REPORT },
+            onShowIntro = { screen = AppScreen.ONBOARDING },
             onBack = { screen = AppScreen.CAMERA }
         )
         else -> CameraPreviewScreen(
@@ -211,6 +232,8 @@ private fun PermissionRationaleScreen(onOpenSettings: () -> Unit) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
                 .padding(32.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally

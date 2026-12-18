@@ -32,7 +32,8 @@ data class AppSettings(
     val scanProvider: ScanProvider = ScanProvider.GEMINI,
     val scanModelChoices: Map<ScanProvider, ModelChoice> = emptyMap(),
     val scanCustomModelIds: Map<ScanProvider, String> = emptyMap(),
-    val scanPrivacyAcceptedProviders: Set<ScanProvider> = emptySet()
+    val scanPrivacyAcceptedProviders: Set<ScanProvider> = emptySet(),
+    val onboardingDone: Boolean = false
 ) {
     val scanModelChoice: ModelChoice
         get() = scanModelChoices[scanProvider] ?: ModelChoice.FAST
@@ -63,6 +64,7 @@ class SettingsRepository(context: Context) {
         val SCAN_CUSTOM_MODEL_ID = stringPreferencesKey("scan_custom_model_id")
         val SCAN_PRIVACY_ACCEPTED = booleanPreferencesKey("scan_privacy_accepted")
         val SCAN_PRIVACY_ACCEPTED_PROVIDERS = stringSetPreferencesKey("scan_privacy_accepted_providers")
+        val ONBOARDING_DONE = booleanPreferencesKey("onboarding_done")
 
         fun modelChoiceKey(provider: ScanProvider): Preferences.Key<String> =
             if (provider == ScanProvider.GEMINI) SCAN_MODEL_CHOICE
@@ -100,7 +102,8 @@ class SettingsRepository(context: Context) {
                 prefs[Keys.SCAN_PRIVACY_ACCEPTED_PROVIDERS]?.forEach { name ->
                     ScanProvider.entries.firstOrNull { it.name == name }?.let(::add)
                 }
-            }
+            },
+            onboardingDone = prefs[Keys.ONBOARDING_DONE] ?: false
         )
     }
 
@@ -161,6 +164,10 @@ class SettingsRepository(context: Context) {
                 prefs[Keys.SCAN_PRIVACY_ACCEPTED] = accepted
             }
         }
+    }
+
+    suspend fun setOnboardingDone(done: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.ONBOARDING_DONE] = done }
     }
 }
 
