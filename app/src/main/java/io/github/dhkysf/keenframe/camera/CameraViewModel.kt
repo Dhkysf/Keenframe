@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import io.github.dhkysf.keenframe.core.guide.Box
 import io.github.dhkysf.keenframe.core.guide.Composition
+import io.github.dhkysf.keenframe.core.guide.frameFromSubject
 import io.github.dhkysf.keenframe.core.guide.squareBox
 import io.github.dhkysf.keenframe.core.guide.targetFromBox
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
@@ -402,19 +403,37 @@ class CameraViewModel(
 
     fun setTargetFromBox(box: Box, source: TargetSource, zoomAtCreation: Double) {
         _uiState.update { state ->
-            val squared = squareBox(box.l, box.t, box.r, box.b)
+            val zoom = zoomAtCreation.coerceAtLeast(0.1)
+            val frame = when (source) {
+                TargetSource.USER -> frameFromSubject(box, state.composition)
+                TargetSource.SCAN -> squareBox(box.l, box.t, box.r, box.b)
+            }
             val angular = targetFromBox(
-                box = squared,
+                box = frame,
                 hfov1Deg = state.hfov1Deg,
                 vfov1Deg = state.vfov1Deg,
-                zoom = zoomAtCreation.coerceAtLeast(0.1)
+                zoom = zoom
             )
+            val subjectAnchor = if (source == TargetSource.USER) {
+                val cx = (box.l + box.r) / 2.0
+                val cy = (box.t + box.b) / 2.0
+                val eps = 0.001
+                targetFromBox(
+                    box = Box(cx - eps, cy - eps, cx + eps, cy + eps),
+                    hfov1Deg = state.hfov1Deg,
+                    vfov1Deg = state.vfov1Deg,
+                    zoom = zoom
+                )
+            } else {
+                null
+            }
             state.copy(
                 activeTarget = ActiveTarget(
                     target = angular,
                     createdAtMs = SystemClock.elapsedRealtime(),
                     source = source,
-                    isBackCamera = state.isBackCamera
+                    isBackCamera = state.isBackCamera,
+                    subjectAnchor = subjectAnchor
                 ),
                 targetLost = null
             )

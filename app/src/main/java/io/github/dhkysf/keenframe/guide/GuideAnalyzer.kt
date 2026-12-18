@@ -52,7 +52,8 @@ data class ActiveTarget(
     val target: AngularTarget,
     val createdAtMs: Long,
     val source: TargetSource,
-    val isBackCamera: Boolean
+    val isBackCamera: Boolean,
+    val subjectAnchor: AngularTarget? = null
 )
 
 data class GuideConfig(
@@ -79,6 +80,8 @@ data class GuideState(
     val subjectBox: Box? = null,
     val placement: PlacementResult = PlacementResult(PlacementStatus.NO_SUBJECT),
     val targetGuide: TargetGuide? = null,
+    val targetSubjectX: Double? = null,
+    val targetSubjectY: Double? = null,
     val decision: GuideDecision = GuideDecision(aligned = false, primary = null),
     val ready: Boolean = false,
     val rollDeg: Double? = null,
@@ -198,6 +201,8 @@ class GuideAnalyzer(
             val smoothedBox: Box?
             val placementResult: PlacementResult
             val targetGuide: TargetGuide?
+            val targetSubjectX: Double?
+            val targetSubjectY: Double?
             val active = cfg.activeTarget?.takeIf { it.isBackCamera == !cfg.mirrorFront }
             if (active != null) {
                 subjectSmoother.reset()
@@ -207,6 +212,8 @@ class GuideAnalyzer(
                 if (targetExpired(ageMs, tracked)) {
                     onTargetExpired(active)
                     targetGuide = null
+                    targetSubjectX = null
+                    targetSubjectY = null
                     smoothedBox = null
                     placementResult = NO_SUBJECT_PLACEMENT
                 } else {
@@ -218,12 +225,26 @@ class GuideAnalyzer(
                         zoomMin = cfg.zoomMin,
                         zoomMax = cfg.zoomMax
                     )
+                    val subjectGuide = active.subjectAnchor?.let { anchor ->
+                        guideToTarget(
+                            target = anchor.track(angles.turnRightDeg, angles.tiltDownDeg),
+                            hfov1Deg = cfg.hfov1Deg,
+                            vfov1Deg = cfg.vfov1Deg,
+                            zoom = cfg.zoomRatio,
+                            zoomMin = cfg.zoomMin,
+                            zoomMax = cfg.zoomMax
+                        )
+                    }
                     targetGuide = guide
+                    targetSubjectX = subjectGuide?.cx
+                    targetSubjectY = subjectGuide?.cy
                     smoothedBox = null
                     placementResult = guide.asPlacement()
                 }
             } else {
                 targetGuide = null
+                targetSubjectX = null
+                targetSubjectY = null
                 if (cfg.subjectEnabled) {
                     val chosen = detectSubject(image, cfg.mirrorFront, nowMs)
                     smoothedBox = subjectSmoother.update(chosen, nowMs)
@@ -244,6 +265,8 @@ class GuideAnalyzer(
                 subjectBox = smoothedBox,
                 placement = placementResult,
                 targetGuide = targetGuide,
+                targetSubjectX = targetSubjectX,
+                targetSubjectY = targetSubjectY,
                 decision = decision,
                 ready = ready,
                 rollDeg = levelResult?.roll,

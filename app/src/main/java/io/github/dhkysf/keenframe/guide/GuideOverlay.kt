@@ -265,6 +265,21 @@ fun GuideOverlay(
                     }
                     drawPath(arrowPath, color = accentColor)
                 }
+                val sx = guideState.targetSubjectX
+                val sy = guideState.targetSubjectY
+                if (sx != null && sy != null) {
+                    val sxPx = (sx * size.width).toFloat()
+                    val syPx = (sy * size.height).toFloat()
+                    if (sxPx.isFinite() && syPx.isFinite()) {
+                        clipRect {
+                            drawCircle(
+                                color = accentColor,
+                                radius = 5.dp.toPx(),
+                                center = Offset(sxPx, syPx)
+                            )
+                        }
+                    }
+                }
             }
         }
 
