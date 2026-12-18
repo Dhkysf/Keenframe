@@ -8,6 +8,7 @@ import kotlin.math.max
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.booleanOrNull
@@ -135,10 +136,11 @@ fun validateScan(
     }
 
     // Step 6: scene_type
-    val sceneType = if (!payload.containsKey("scene_type")) {
+    val sceneElem = payload["scene_type"]
+    val sceneType = if (sceneElem == null || sceneElem is JsonNull) {
         "general"
     } else {
-        val rawScene = payload["scene_type"].asJsonString()
+        val rawScene = sceneElem.asJsonString()
         if (rawScene in VALID_SCENE_TYPES) {
             rawScene!!
         } else {
@@ -174,11 +176,10 @@ fun validateScan(
         warnings += "BAD_CONFIDENCE"
         0.0
     } else {
-        val rounded = roundHalfAwayFromZero(rawConf.coerceIn(0.0, 1.0) * 100.0) / 100.0
-        if (rounded < SCAN_LOW_CONFIDENCE) {
-            warnings += "LOW_CONFIDENCE"
-        }
-        rounded
+        roundHalfAwayFromZero(rawConf.coerceIn(0.0, 1.0) * 100.0) / 100.0
+    }
+    if (confidence < SCAN_LOW_CONFIDENCE) {
+        warnings += "LOW_CONFIDENCE"
     }
 
     // Step 11: subject
