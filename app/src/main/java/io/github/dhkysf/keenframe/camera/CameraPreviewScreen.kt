@@ -7,6 +7,7 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.util.Log
+import android.view.HapticFeedbackConstants
 import android.view.OrientationEventListener
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -38,6 +39,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -62,6 +64,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -75,11 +78,17 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.R
+import io.github.dhkysf.keenframe.guide.GravitySensor
+import io.github.dhkysf.keenframe.guide.GuideAnalyzer
+import io.github.dhkysf.keenframe.guide.GuideConfig
+import io.github.dhkysf.keenframe.guide.GuideOverlay
+import io.github.dhkysf.keenframe.guide.formatEv
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun CameraPreviewScreen(
@@ -88,11 +97,15 @@ fun CameraPreviewScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
 
     val binder = remember { CameraBinder() }
+    val gravitySensor = remember(context) { GravitySensor(context) }
+    val guideAnalyzer = remember(gravitySensor) { GuideAnalyzer { gravitySensor.latest } }
+    val guideState by guideAnalyzer.state.collectAsState()
     var surfaceRequest by remember { mutableStateOf<SurfaceRequest?>(null) }
     var showShutterFlash by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
@@ -148,12 +161,10 @@ fun CameraPreviewScreen(
                 isBackCamera = uiState.isBackCamera,
                 aspectRatio = uiState.aspectRatio,
                 flashOption = uiState.backFlashMode,
+                analyzer = guideAnalyzer,
                 onSurfaceRequest = { request -> surfaceRequest = request }
             )
-            viewModel.onCameraBound(
-                hasFlashUnit = info.hasFlashUnit,
-                supportsAutoFocus = info.supportsAutoFocus
-            )
+            viewModel.onCameraBound(info)
             awaitCancellation()
         } catch (e: CancellationException) {
             throw e
@@ -162,6 +173,60 @@ fun CameraPreviewScreen(
             viewModel.onBindError()
         } finally {
             binder.unbind()
+        }
+    }
+
+    LaunchedEffect(
+        uiState.guideEnabled,
+        uiState.levelEnabled,
+        uiState.exposureHintsEnabled,
+        uiState.evStep,
+        uiState.evMin,
+        uiState.evMax
+    ) {
+        guideAnalyzer.config = GuideConfig(
+            guideEnabled = uiState.guideEnabled,
+            levelEnabled = uiState.levelEnabled,
+            exposureEnabled = uiState.exposureHintsEnabled,
+            evStep = uiState.evStep,
+            evMin = uiState.evMin,
+            evMax = uiState.evMax
+        )
+    }
+
+    val isReady = uiState.guideEnabled && guideState.ready
+    var wasReady by remember { mutableStateOf(false) }
+    LaunchedEffect(isReady, uiState.hapticsEnabled) {
+        if (isReady && !wasReady && uiState.hapticsEnabled) {
+            val constant = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.CONFIRM
+            } else {
+                HapticFeedbackConstants.VIRTUAL_KEY
+            }
+            view.performHapticFeedback(constant)
+        }
+        wasReady = isReady
+    }
+
+    DisposableEffect(binder) {
+        onDispose { binder.shutdown() }
+    }
+
+    DisposableEffect(lifecycleOwner, gravitySensor) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_RESUME -> gravitySensor.start()
+                Lifecycle.Event.ON_PAUSE -> gravitySensor.stop()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+            gravitySensor.start()
+        }
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+            gravitySensor.stop()
         }
     }
 
@@ -247,6 +312,23 @@ fun CameraPreviewScreen(
                 )
             }
 
+            GuideOverlay(
+                guideEnabled = uiState.guideEnabled,
+                gridEnabled = uiState.gridEnabled,
+                levelEnabled = uiState.levelEnabled,
+                aspectRatio = uiState.aspectRatio,
+                guideState = guideState,
+                liveGravityState = gravitySensor.liveReading,
+                onApplyEv = { ev ->
+                    if (uiState.evStep > 0.0) {
+                        val index = (ev / uiState.evStep).roundToInt()
+                            .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
+                        binder.setExposureCompensationIndex(index)
+                        viewModel.setEvIndex(index)
+                    }
+                }
+            )
+
             if (focusRing != null) {
                 val ringColor = when (focusRing.focusState) {
                     FocusState.FOCUSED -> Color(0xFF4CAF50)
@@ -276,6 +358,7 @@ fun CameraPreviewScreen(
             uiState = uiState,
             onCycleFlash = viewModel::cycleFlash,
             onSelectAspectRatio = viewModel::setAspectRatio,
+            onToggleGuide = viewModel::toggleGuide,
             onOpenSettings = onOpenSettings,
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -286,9 +369,14 @@ fun CameraPreviewScreen(
 
         BottomControlsBar(
             uiState = uiState,
+            isReady = isReady,
             onResetZoom = {
                 binder.setZoomRatio(1.0f)
                 viewModel.resetZoomState()
+            },
+            onResetEv = {
+                binder.setExposureCompensationIndex(0)
+                viewModel.setEvIndex(0)
             },
             onOpenThumbnail = {
                 val uri = uiState.lastPhotoUri ?: return@BottomControlsBar
@@ -329,6 +417,7 @@ private fun TopControlsBar(
     uiState: CameraUiState,
     onCycleFlash: () -> Unit,
     onSelectAspectRatio: (CameraAspectRatio) -> Unit,
+    onToggleGuide: () -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -391,6 +480,16 @@ private fun TopControlsBar(
             }
         }
 
+        val guideCd = stringResource(
+            if (uiState.guideEnabled) R.string.guide_on_cd else R.string.guide_off_cd
+        )
+        OverlayPillButton(
+            text = stringResource(R.string.guide_toggle_label),
+            contentDescription = guideCd,
+            onClick = onToggleGuide,
+            textColor = if (uiState.guideEnabled) MaterialTheme.colorScheme.primary else Color.White
+        )
+
         IconButton(
             onClick = onOpenSettings,
             modifier = Modifier
@@ -412,7 +511,9 @@ private fun TopControlsBar(
 @Composable
 private fun BottomControlsBar(
     uiState: CameraUiState,
+    isReady: Boolean,
     onResetZoom: () -> Unit,
+    onResetEv: () -> Unit,
     onOpenThumbnail: () -> Unit,
     onShutterClick: () -> Unit,
     onSwitchCamera: () -> Unit,
@@ -422,14 +523,27 @@ private fun BottomControlsBar(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        val zoomLabel = String.format(Locale.ROOT, "%.1f×", uiState.zoomRatio)
-        val zoomCd = stringResource(R.string.zoom_reset_cd, zoomLabel)
-        OverlayPillButton(
-            text = zoomLabel,
-            contentDescription = zoomCd,
-            onClick = onResetZoom,
-            modifier = Modifier.padding(bottom = 16.dp)
-        )
+        Row(
+            modifier = Modifier.padding(bottom = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            val zoomLabel = String.format(Locale.ROOT, "%.1f×", uiState.zoomRatio)
+            val zoomCd = stringResource(R.string.zoom_reset_cd, zoomLabel)
+            OverlayPillButton(
+                text = zoomLabel,
+                contentDescription = zoomCd,
+                onClick = onResetZoom
+            )
+            if (uiState.evIndex != 0 && uiState.evStep > 0.0) {
+                val evFormatted = formatEv(uiState.evIndex * uiState.evStep)
+                OverlayPillButton(
+                    text = stringResource(R.string.ev_badge_label, evFormatted),
+                    contentDescription = stringResource(R.string.ev_reset_cd, evFormatted),
+                    onClick = onResetEv
+                )
+            }
+        }
 
         Row(
             modifier = Modifier
@@ -469,11 +583,16 @@ private fun BottomControlsBar(
             }
 
             val shutterCd = stringResource(R.string.take_photo)
+            val shutterRingColor = if (isReady) {
+                MaterialTheme.colorScheme.primary
+            } else {
+                Color.White
+            }
             Box(
                 modifier = Modifier
                     .size(72.dp)
                     .clip(CircleShape)
-                    .border(4.dp, Color.White, CircleShape)
+                    .border(4.dp, shutterRingColor, CircleShape)
                     .padding(6.dp)
                     .clip(CircleShape)
                     .background(if (uiState.isCapturing) Color.White.copy(alpha = 0.4f) else Color.White)
@@ -542,7 +661,8 @@ private fun OverlayPillButton(
     contentDescription: String,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
+    enabled: Boolean = true,
+    textColor: Color = Color.White
 ) {
     TextButton(
         onClick = onClick,
@@ -557,7 +677,7 @@ private fun OverlayPillButton(
     ) {
         Text(
             text = text,
-            color = Color.White,
+            color = textColor,
             fontSize = 13.sp,
             modifier = Modifier.padding(horizontal = 6.dp)
         )
