@@ -2,7 +2,7 @@ package io.github.dhkysf.keenframe.ui.onboarding
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -93,7 +93,7 @@ fun OnboardingScreen(
                         Spacer(modifier = Modifier.height(16.dp))
                         TextButton(
                             onClick = {
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_URL))
+                                val intent = Intent(Intent.ACTION_VIEW, PRIVACY_URL.toUri())
                                 try {
                                     context.startActivity(intent)
                                 } catch (_: ActivityNotFoundException) {

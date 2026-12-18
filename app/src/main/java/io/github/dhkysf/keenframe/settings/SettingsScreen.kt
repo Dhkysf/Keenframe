@@ -2,7 +2,7 @@ package io.github.dhkysf.keenframe.settings
 
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
+import androidx.core.net.toUri
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -225,7 +225,7 @@ fun SettingsScreen(
                 onRemoveKey = { showRemoveDialog = true },
                 onTestKey = onTestApiKey,
                 onGetFreeKey = {
-                    val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/apikey"))
+                    val intent = Intent(Intent.ACTION_VIEW, "https://aistudio.google.com/apikey".toUri())
                     try {
                         context.startActivity(intent)
                     } catch (_: ActivityNotFoundException) {
