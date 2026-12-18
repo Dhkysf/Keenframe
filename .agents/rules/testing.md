@@ -24,6 +24,9 @@ description: Test layout, how to load the pinned JSON fixtures, tolerances, fail
 | `scan/responses/S01..S13.json` + `scan/expected.json` | ai-scan Response validation | S01–S13 (+ EV with step 1/3 for S01, S03) |
 | `scan/error_cases.json` | ai-scan Errors | 10 |
 | `scan/equivalent_exposure_cases.json` | ai-scan Scene presets | X01–X05 |
+| `scan/providers/request_golden.json` | ai-scan Other providers | PR01–PR04, TK-OPENAI/OPENROUTER/ANTHROPIC, chat_schema |
+| `scan/providers/responses/PO01..PO07.json`, `PA01..PA04.json` + `scan/providers/expected.json` | ai-scan Other providers | PO01–PO07, PA01–PA04 |
+| `scan/providers/error_cases.json` | ai-scan Other providers | 10 |
 
 - Every fixture was produced by an independent reference implementation of the spec text. A mismatch means the code (or the spec wording) is wrong: report the case id, expected vs actual, and your reading of the spec. **Never change an expected value, a tolerance, or delete a case.**
 - Compare floats with the file's `tolerance` (normalized 0.001, degrees 0.01, EV 0.001). Compare enums/strings exactly. `null` in a fixture means the field must be absent/null.

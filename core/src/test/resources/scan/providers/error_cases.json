@@ -1,0 +1,108 @@
+{
+  "spec": ".agents/rules/ai-scan.md#other-providers",
+  "cases": [
+    {
+      "provider": "OPENAI",
+      "http": 401,
+      "body": {
+        "error": {
+          "type": "invalid_request_error",
+          "code": "invalid_api_key"
+        }
+      },
+      "expect": "KEY_INVALID"
+    },
+    {
+      "provider": "OPENAI",
+      "http": 429,
+      "body": {
+        "error": {
+          "type": "insufficient_quota"
+        }
+      },
+      "expect": "QUOTA"
+    },
+    {
+      "provider": "OPENAI",
+      "http": 404,
+      "body": {
+        "error": {
+          "code": "model_not_found"
+        }
+      },
+      "expect": "MODEL_NOT_FOUND"
+    },
+    {
+      "provider": "OPENROUTER",
+      "http": 402,
+      "body": {
+        "error": {
+          "code": 402,
+          "message": "Insufficient credits"
+        }
+      },
+      "expect": "QUOTA"
+    },
+    {
+      "provider": "OPENROUTER",
+      "http": 429,
+      "body": {
+        "error": {
+          "code": 429,
+          "message": "Rate limit exceeded: free-models-per-day"
+        }
+      },
+      "expect": "QUOTA"
+    },
+    {
+      "provider": "OPENROUTER",
+      "http": 400,
+      "body": {
+        "error": {
+          "code": 400,
+          "message": "bad request"
+        }
+      },
+      "expect": "BAD_REQUEST"
+    },
+    {
+      "provider": "ANTHROPIC",
+      "http": 401,
+      "body": {
+        "type": "error",
+        "error": {
+          "type": "authentication_error"
+        }
+      },
+      "expect": "KEY_INVALID"
+    },
+    {
+      "provider": "ANTHROPIC",
+      "http": 403,
+      "body": {
+        "type": "error",
+        "error": {
+          "type": "permission_error"
+        }
+      },
+      "expect": "KEY_REJECTED"
+    },
+    {
+      "provider": "ANTHROPIC",
+      "http": 529,
+      "body": {
+        "type": "error",
+        "error": {
+          "type": "overloaded_error"
+        }
+      },
+      "expect": "SERVER"
+    },
+    {
+      "provider": "ANTHROPIC",
+      "http": "TIMEOUT",
+      "body": null,
+      "expect": "TIMEOUT"
+    }
+  ]
+}

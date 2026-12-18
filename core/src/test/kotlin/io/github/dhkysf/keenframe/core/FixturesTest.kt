@@ -60,4 +60,21 @@ class FixturesTest {
         val eqExposure = loadJson("scan/equivalent_exposure_cases.json").jsonObject
         assertEquals(5, eqExposure.getValue("cases").jsonArray.size)
     }
+
+    @Test
+    fun providerFixturesLoadWithExpectedCounts() {
+        val requestGolden = loadJson("scan/providers/request_golden.json").jsonObject
+        assertEquals(4, requestGolden.getValue("cases").jsonArray.size)
+        assertEquals(3, requestGolden.getValue("test_key").jsonArray.size)
+
+        val expected = loadJson("scan/providers/expected.json").jsonObject
+        val expectedCases = expected.getValue("cases").jsonObject
+        assertEquals(11, expectedCases.size)
+        for (id in expectedCases.keys) {
+            loadJson("scan/providers/responses/$id.json")
+        }
+
+        val errors = loadJson("scan/providers/error_cases.json").jsonObject
+        assertEquals(10, errors.getValue("cases").jsonArray.size)
+    }
 }

@@ -1,0 +1,16 @@
+{
+  "id": "chatcmpl-x",
+  "object": "chat.completion",
+  "model": "gpt-6-luna",
+  "choices": [
+    {
+      "index": 0,
+      "message": {
+        "role": "assistant",
+        "content": null,
+        "refusal": null
+      },
+      "finish_reason": "content_filter"
+    }
+  ]
+}

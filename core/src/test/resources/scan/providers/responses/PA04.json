@@ -1,0 +1,8 @@
+{
+  "id": "msg_x",
+  "type": "message",
+  "role": "assistant",
+  "model": "claude-haiku-5-5",
+  "content": [],
+  "stop_reason": "end_turn"
+}

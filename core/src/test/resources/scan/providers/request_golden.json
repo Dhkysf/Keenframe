@@ -1,0 +1,700 @@
+{
+  "spec": ".agents/rules/ai-scan.md#other-providers",
+  "note": "Compare parsed JSON trees. <API_KEY> and <BASE64_JPEG> are placeholders. body null = no body (GET). The chat schema is the Gemini schema plus additionalProperties false, without minItems/maxItems.",
+  "presets": {
+    "OPENAI": {
+      "FAST": {
+        "model": "gpt-6-luna",
+        "effort": "none"
+      },
+      "BETTER": {
+        "model": "gpt-6.1-terra",
+        "effort": "low"
+      }
+    },
+    "OPENROUTER": {
+      "FAST": {
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "effort": null
+      },
+      "BETTER": {
+        "model": "google/gemma-4-31b-it:free",
+        "effort": null
+      }
+    },
+    "ANTHROPIC": {
+      "FAST": {
+        "model": "claude-haiku-5-5",
+        "effort": "low"
+      },
+      "BETTER": {
+        "model": "claude-sonnet-5-5",
+        "effort": "low"
+      }
+    }
+  },
+  "chat_schema": {
+    "type": "object",
+    "properties": {
+      "scene": {
+        "type": "string",
+        "description": "Short scene description, max 60 characters."
+      },
+      "subject": {
+        "type": "string",
+        "description": "Main subject, max 60 characters. Empty if none."
+      },
+      "scene_type": {
+        "type": "string",
+        "enum": [
+          "general",
+          "portrait",
+          "group",
+          "landscape",
+          "food",
+          "product",
+          "night",
+          "action",
+          "macro",
+          "document"
+        ]
+      },
+      "frame_box_2d": {
+        "type": "array",
+        "items": {
+          "type": "integer"
+        },
+        "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+      },
+      "angle": {
+        "type": "string",
+        "enum": [
+          "eye_level",
+          "lower",
+          "higher",
+          "overhead"
+        ]
+      },
+      "exposure_ev": {
+        "type": "number",
+        "description": "Exposure compensation, -2 to 2."
+      },
+      "flash": {
+        "type": "string",
+        "enum": [
+          "auto",
+          "off",
+          "on"
+        ]
+      },
+      "tips": {
+        "type": "array",
+        "items": {
+          "type": "string"
+        }
+      },
+      "confidence": {
+        "type": "number",
+        "description": "0 to 1."
+      }
+    },
+    "required": [
+      "scene",
+      "subject",
+      "scene_type",
+      "frame_box_2d",
+      "angle",
+      "exposure_ev",
+      "flash",
+      "tips",
+      "confidence"
+    ],
+    "additionalProperties": false
+  },
+  "cases": [
+    {
+      "id": "PR01",
+      "input": {
+        "provider": "OPENAI",
+        "preset": "FAST",
+        "model": "gpt-6-luna",
+        "effort": "none",
+        "language": "English",
+        "aspect": "3:4",
+        "zoom": 1.0,
+        "zoomMin": 1.0,
+        "zoomMax": 10.0,
+        "mode": "thirds"
+      },
+      "expect": {
+        "method": "POST",
+        "url": "https://api.openai.com/v1/chat/completions",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <API_KEY>"
+        },
+        "body": {
+          "model": "gpt-6-luna",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are Keenframe, a photography coach inside a phone camera app. You see one preview frame from the user's camera. Choose the single best photo the user can take from where they stand by turning the phone and zooming. Return only JSON that matches the schema.\nRules:\n- frame_box_2d is the crop to shoot, as [ymin, xmin, ymax, xmax] normalized to 0-1000 on this image. Give it the same aspect ratio as the image (equal width and height in normalized units) and keep it inside the image. If the current framing is already the best, return [0, 0, 1000, 1000].\n- Prefer the rule of thirds, a clean background, a straight horizon, and space in front of faces and moving subjects.\n- angle: where the phone should be relative to the subject: eye_level, lower, higher, or overhead.\n- scene_type: the closest type from the list.\n- exposure_ev: exposure compensation from -2 to 2; 0 if the exposure is fine.\n- tips: at most 3 concrete actions for this scene, each under 90 characters. No generic advice.\n- Never identify real people or guess personal attributes. Call people \"person\" or \"people\".\n- confidence: from 0 to 1, how sure you are that your framing is clearly better than the current one.\n- Write scene, subject, and tips in English."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Aspect ratio 3:4. Current zoom 1.0x, zoom range 1.0x to 10.0x. Composition mode: thirds."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/jpeg;base64,<BASE64_JPEG>"
+                  }
+                }
+              ]
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "keenframe_scan",
+              "strict": false,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scene": {
+                    "type": "string",
+                    "description": "Short scene description, max 60 characters."
+                  },
+                  "subject": {
+                    "type": "string",
+                    "description": "Main subject, max 60 characters. Empty if none."
+                  },
+                  "scene_type": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "portrait",
+                      "group",
+                      "landscape",
+                      "food",
+                      "product",
+                      "night",
+                      "action",
+                      "macro",
+                      "document"
+                    ]
+                  },
+                  "frame_box_2d": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+                  },
+                  "angle": {
+                    "type": "string",
+                    "enum": [
+                      "eye_level",
+                      "lower",
+                      "higher",
+                      "overhead"
+                    ]
+                  },
+                  "exposure_ev": {
+                    "type": "number",
+                    "description": "Exposure compensation, -2 to 2."
+                  },
+                  "flash": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "off",
+                      "on"
+                    ]
+                  },
+                  "tips": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "description": "0 to 1."
+                  }
+                },
+                "required": [
+                  "scene",
+                  "subject",
+                  "scene_type",
+                  "frame_box_2d",
+                  "angle",
+                  "exposure_ev",
+                  "flash",
+                  "tips",
+                  "confidence"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "max_completion_tokens": 2048,
+          "reasoning_effort": "none"
+        }
+      }
+    },
+    {
+      "id": "PR02",
+      "input": {
+        "provider": "OPENROUTER",
+        "preset": "FAST",
+        "model": "nvidia/nemotron-3.5-super-vl:free",
+        "effort": null,
+        "language": "Indonesian",
+        "aspect": "9:16",
+        "zoom": 2.5,
+        "zoomMin": 1.0,
+        "zoomMax": 10.0,
+        "mode": "center"
+      },
+      "expect": {
+        "method": "POST",
+        "url": "https://openrouter.ai/api/v1/chat/completions",
+        "headers": {
+          "Content-Type": "application/json",
+          "Authorization": "Bearer <API_KEY>",
+          "HTTP-Referer": "https://github.com/Dhkysf/Keenframe",
+          "X-Title": "Keenframe"
+        },
+        "body": {
+          "model": "nvidia/nemotron-3.5-super-vl:free",
+          "messages": [
+            {
+              "role": "system",
+              "content": "You are Keenframe, a photography coach inside a phone camera app. You see one preview frame from the user's camera. Choose the single best photo the user can take from where they stand by turning the phone and zooming. Return only JSON that matches the schema.\nRules:\n- frame_box_2d is the crop to shoot, as [ymin, xmin, ymax, xmax] normalized to 0-1000 on this image. Give it the same aspect ratio as the image (equal width and height in normalized units) and keep it inside the image. If the current framing is already the best, return [0, 0, 1000, 1000].\n- Prefer the rule of thirds, a clean background, a straight horizon, and space in front of faces and moving subjects.\n- angle: where the phone should be relative to the subject: eye_level, lower, higher, or overhead.\n- scene_type: the closest type from the list.\n- exposure_ev: exposure compensation from -2 to 2; 0 if the exposure is fine.\n- tips: at most 3 concrete actions for this scene, each under 90 characters. No generic advice.\n- Never identify real people or guess personal attributes. Call people \"person\" or \"people\".\n- confidence: from 0 to 1, how sure you are that your framing is clearly better than the current one.\n- Write scene, subject, and tips in Indonesian."
+            },
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "text",
+                  "text": "Aspect ratio 9:16. Current zoom 2.5x, zoom range 1.0x to 10.0x. Composition mode: center."
+                },
+                {
+                  "type": "image_url",
+                  "image_url": {
+                    "url": "data:image/jpeg;base64,<BASE64_JPEG>"
+                  }
+                }
+              ]
+            }
+          ],
+          "response_format": {
+            "type": "json_schema",
+            "json_schema": {
+              "name": "keenframe_scan",
+              "strict": false,
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scene": {
+                    "type": "string",
+                    "description": "Short scene description, max 60 characters."
+                  },
+                  "subject": {
+                    "type": "string",
+                    "description": "Main subject, max 60 characters. Empty if none."
+                  },
+                  "scene_type": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "portrait",
+                      "group",
+                      "landscape",
+                      "food",
+                      "product",
+                      "night",
+                      "action",
+                      "macro",
+                      "document"
+                    ]
+                  },
+                  "frame_box_2d": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+                  },
+                  "angle": {
+                    "type": "string",
+                    "enum": [
+                      "eye_level",
+                      "lower",
+                      "higher",
+                      "overhead"
+                    ]
+                  },
+                  "exposure_ev": {
+                    "type": "number",
+                    "description": "Exposure compensation, -2 to 2."
+                  },
+                  "flash": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "off",
+                      "on"
+                    ]
+                  },
+                  "tips": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "description": "0 to 1."
+                  }
+                },
+                "required": [
+                  "scene",
+                  "subject",
+                  "scene_type",
+                  "frame_box_2d",
+                  "angle",
+                  "exposure_ev",
+                  "flash",
+                  "tips",
+                  "confidence"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "max_tokens": 2048,
+          "reasoning": {
+            "enabled": false
+          }
+        }
+      }
+    },
+    {
+      "id": "PR03",
+      "input": {
+        "provider": "ANTHROPIC",
+        "preset": "FAST",
+        "model": "claude-haiku-5-5",
+        "effort": "low",
+        "language": "English",
+        "aspect": "1:1",
+        "zoom": 1.0,
+        "zoomMin": 1.0,
+        "zoomMax": 10.0,
+        "mode": "thirds"
+      },
+      "expect": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "Content-Type": "application/json",
+          "x-api-key": "<API_KEY>",
+          "anthropic-version": "2026-10-21"
+        },
+        "body": {
+          "model": "claude-haiku-5-5",
+          "max_tokens": 2048,
+          "system": "You are Keenframe, a photography coach inside a phone camera app. You see one preview frame from the user's camera. Choose the single best photo the user can take from where they stand by turning the phone and zooming. Return only JSON that matches the schema.\nRules:\n- frame_box_2d is the crop to shoot, as [ymin, xmin, ymax, xmax] normalized to 0-1000 on this image. Give it the same aspect ratio as the image (equal width and height in normalized units) and keep it inside the image. If the current framing is already the best, return [0, 0, 1000, 1000].\n- Prefer the rule of thirds, a clean background, a straight horizon, and space in front of faces and moving subjects.\n- angle: where the phone should be relative to the subject: eye_level, lower, higher, or overhead.\n- scene_type: the closest type from the list.\n- exposure_ev: exposure compensation from -2 to 2; 0 if the exposure is fine.\n- tips: at most 3 concrete actions for this scene, each under 90 characters. No generic advice.\n- Never identify real people or guess personal attributes. Call people \"person\" or \"people\".\n- confidence: from 0 to 1, how sure you are that your framing is clearly better than the current one.\n- Write scene, subject, and tips in English.",
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": "<BASE64_JPEG>"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Aspect ratio 1:1. Current zoom 1.0x, zoom range 1.0x to 10.0x. Composition mode: thirds."
+                }
+              ]
+            }
+          ],
+          "output_config": {
+            "effort": "low",
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scene": {
+                    "type": "string",
+                    "description": "Short scene description, max 60 characters."
+                  },
+                  "subject": {
+                    "type": "string",
+                    "description": "Main subject, max 60 characters. Empty if none."
+                  },
+                  "scene_type": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "portrait",
+                      "group",
+                      "landscape",
+                      "food",
+                      "product",
+                      "night",
+                      "action",
+                      "macro",
+                      "document"
+                    ]
+                  },
+                  "frame_box_2d": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+                  },
+                  "angle": {
+                    "type": "string",
+                    "enum": [
+                      "eye_level",
+                      "lower",
+                      "higher",
+                      "overhead"
+                    ]
+                  },
+                  "exposure_ev": {
+                    "type": "number",
+                    "description": "Exposure compensation, -2 to 2."
+                  },
+                  "flash": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "off",
+                      "on"
+                    ]
+                  },
+                  "tips": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "description": "0 to 1."
+                  }
+                },
+                "required": [
+                  "scene",
+                  "subject",
+                  "scene_type",
+                  "frame_box_2d",
+                  "angle",
+                  "exposure_ev",
+                  "flash",
+                  "tips",
+                  "confidence"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "PR04",
+      "input": {
+        "provider": "ANTHROPIC",
+        "preset": "BETTER",
+        "model": "claude-sonnet-5-5",
+        "effort": "low",
+        "language": "Indonesian",
+        "aspect": "3:4",
+        "zoom": 1.3,
+        "zoomMin": 1.0,
+        "zoomMax": 10.0,
+        "mode": "thirds"
+      },
+      "expect": {
+        "method": "POST",
+        "url": "https://api.anthropic.com/v1/messages",
+        "headers": {
+          "Content-Type": "application/json",
+          "x-api-key": "<API_KEY>",
+          "anthropic-version": "2026-10-21"
+        },
+        "body": {
+          "model": "claude-sonnet-5-5",
+          "max_tokens": 2048,
+          "system": "You are Keenframe, a photography coach inside a phone camera app. You see one preview frame from the user's camera. Choose the single best photo the user can take from where they stand by turning the phone and zooming. Return only JSON that matches the schema.\nRules:\n- frame_box_2d is the crop to shoot, as [ymin, xmin, ymax, xmax] normalized to 0-1000 on this image. Give it the same aspect ratio as the image (equal width and height in normalized units) and keep it inside the image. If the current framing is already the best, return [0, 0, 1000, 1000].\n- Prefer the rule of thirds, a clean background, a straight horizon, and space in front of faces and moving subjects.\n- angle: where the phone should be relative to the subject: eye_level, lower, higher, or overhead.\n- scene_type: the closest type from the list.\n- exposure_ev: exposure compensation from -2 to 2; 0 if the exposure is fine.\n- tips: at most 3 concrete actions for this scene, each under 90 characters. No generic advice.\n- Never identify real people or guess personal attributes. Call people \"person\" or \"people\".\n- confidence: from 0 to 1, how sure you are that your framing is clearly better than the current one.\n- Write scene, subject, and tips in Indonesian.",
+          "messages": [
+            {
+              "role": "user",
+              "content": [
+                {
+                  "type": "image",
+                  "source": {
+                    "type": "base64",
+                    "media_type": "image/jpeg",
+                    "data": "<BASE64_JPEG>"
+                  }
+                },
+                {
+                  "type": "text",
+                  "text": "Aspect ratio 3:4. Current zoom 1.3x, zoom range 1.0x to 10.0x. Composition mode: thirds."
+                }
+              ]
+            }
+          ],
+          "output_config": {
+            "effort": "low",
+            "format": {
+              "type": "json_schema",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "scene": {
+                    "type": "string",
+                    "description": "Short scene description, max 60 characters."
+                  },
+                  "subject": {
+                    "type": "string",
+                    "description": "Main subject, max 60 characters. Empty if none."
+                  },
+                  "scene_type": {
+                    "type": "string",
+                    "enum": [
+                      "general",
+                      "portrait",
+                      "group",
+                      "landscape",
+                      "food",
+                      "product",
+                      "night",
+                      "action",
+                      "macro",
+                      "document"
+                    ]
+                  },
+                  "frame_box_2d": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer"
+                    },
+                    "description": "Best crop as [ymin, xmin, ymax, xmax], each 0-1000."
+                  },
+                  "angle": {
+                    "type": "string",
+                    "enum": [
+                      "eye_level",
+                      "lower",
+                      "higher",
+                      "overhead"
+                    ]
+                  },
+                  "exposure_ev": {
+                    "type": "number",
+                    "description": "Exposure compensation, -2 to 2."
+                  },
+                  "flash": {
+                    "type": "string",
+                    "enum": [
+                      "auto",
+                      "off",
+                      "on"
+                    ]
+                  },
+                  "tips": {
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "confidence": {
+                    "type": "number",
+                    "description": "0 to 1."
+                  }
+                },
+                "required": [
+                  "scene",
+                  "subject",
+                  "scene_type",
+                  "frame_box_2d",
+                  "angle",
+                  "exposure_ev",
+                  "flash",
+                  "tips",
+                  "confidence"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
+  "test_key": [
+    {
+      "id": "TK-OPENAI",
+      "input": {
+        "provider": "OPENAI",
+        "model": "gpt-6-luna"
+      },
+      "expect": {
+        "method": "GET",
+        "url": "https://api.openai.com/v1/models/gpt-6-luna",
+        "headers": {
+          "Authorization": "Bearer <API_KEY>"
+        },
+        "body": null
+      }
+    },
+    {
+      "id": "TK-OPENROUTER",
+      "input": {
+        "provider": "OPENROUTER",
+        "model": "nvidia/nemotron-3.5-super-vl:free"
+      },
+      "expect": {
+        "method": "GET",
+        "url": "https://openrouter.ai/api/v1/key",
+        "headers": {
+          "Authorization": "Bearer <API_KEY>"
+        },
+        "body": null
+      }
+    },
+    {
+      "id": "TK-ANTHROPIC",
+      "input": {
+        "provider": "ANTHROPIC",
+        "model": "claude-haiku-5-5"
+      },
+      "expect": {
+        "method": "GET",
+        "url": "https://api.anthropic.com/v1/models/claude-haiku-5-5",
+        "headers": {
+          "x-api-key": "<API_KEY>",
+          "anthropic-version": "2026-10-21"
+        },
+        "body": null
+      }
+    }
+  ]
+}

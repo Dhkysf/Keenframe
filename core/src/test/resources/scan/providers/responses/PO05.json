@@ -1,0 +1,20 @@
+{
+  "id": "gen-x",
+  "model": "nvidia/nemotron-3.5-super-vl:free",
+  "choices": [
+    {
+      "index": 0,
+      "finish_reason": "stop",
+      "message": {
+        "role": "assistant",
+        "reasoning": "The plate...",
+        "content": [
+          {
+            "type": "text",
+            "text": "{\"scene\": \"Plate of noodles on a wooden table\", \"subject\": \"noodles\", \"scene_type\": \"food\", \"frame_box_2d\": [250, 150, 750, 650], \"angle\": \"overhead\", \"exposure_ev\": 0.3, \"flash\": \"off\", \"tips\": [\"Shoot straight down from above.\", \"Turn the plate so the chopsticks point to a corner.\"], \"confidence\": 0.74}"
+          }
+        ]
+      }
+    }
+  ]
+}
