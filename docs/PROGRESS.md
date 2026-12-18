@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P04 Guide engine (core) done.
-- **Next:** P04b Live guide (app).
+- **Phase:** P04b Live guide (app), part 1 of 2 done (code).
+- **Next:** P04c Subject guide (ML Kit).
 
 ## Done
 
@@ -21,7 +21,8 @@
 - [x] P03 Camera basics
 - [x] P03b Settings + mirror toggle + aspect dropdown (code)
 - [x] P04 Guide engine (core)
-- [ ] P04b Live guide (app)
+- [x] P04b Live guide (app), part 1 of 2 (code)
+- [ ] P04c Subject guide (ML Kit)
 - [ ] P05 Manual mode
 - [ ] P06 Scan core
 - [ ] P06b Scan live
@@ -33,7 +34,7 @@
 
 ## Open manual checks (owner)
 
-- P03b checklist
+- P04b checklist
 
 ## Known issues
 
