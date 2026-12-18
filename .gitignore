@@ -20,3 +20,5 @@ keystore.properties
 .codegraph/
 AUDIT.md
 RELEASE_NOTES_*.md
+dist/
+core/build/

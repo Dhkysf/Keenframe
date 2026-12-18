@@ -1,7 +1,12 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
 }
+
+val keystorePropsFile = rootProject.file("keystore.properties")
+val hasKeystoreProps = keystorePropsFile.isFile
 
 android {
     namespace = "io.github.dhkysf.keenframe"
@@ -13,16 +18,41 @@ android {
         applicationId = "io.github.dhkysf.keenframe"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "0.1.0-dev"
+        versionCode = 2
+        versionName = "0.1.0"
+    }
+
+    val keystoreProps = Properties()
+    if (hasKeystoreProps) {
+        keystorePropsFile.inputStream().use { keystoreProps.load(it) }
+    }
+
+    signingConfigs {
+        if (hasKeystoreProps) {
+            create("release") {
+                storeFile = rootProject.file(
+                    keystoreProps.getProperty("storeFile")
+                        ?: error("storeFile missing in keystore.properties")
+                )
+                storePassword = keystoreProps.getProperty("storePassword")
+                    ?: error("storePassword missing in keystore.properties")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                    ?: error("keyAlias missing in keystore.properties")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+                    ?: error("keyPassword missing in keystore.properties")
+            }
+        }
     }
 
     buildTypes {
         release {
+            if (hasKeystoreProps) {
+                signingConfig = signingConfigs.getByName("release")
+            }
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
+            proguardFiles("proguard-rules.pro")
         }
     }
     compileOptions {
@@ -36,6 +66,18 @@ android {
     testOptions {
         unitTests.all {
             it.useJUnitPlatform()
+        }
+    }
+}
+
+tasks.matching {
+    it.name.contains("Release") &&
+        (it.name.startsWith("assemble") || it.name.startsWith("bundle") || it.name.startsWith("package"))
+}.configureEach {
+    val missing = !hasKeystoreProps
+    doFirst {
+        if (missing) {
+            throw GradleException("keystore.properties missing: see docs/RELEASE.md")
         }
     }
 }
