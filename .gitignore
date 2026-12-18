@@ -13,3 +13,10 @@
 .externalNativeBuild
 .cxx
 local.properties
+keystore.properties
+*.jks
+*.keystore
+/.idea/
+.codegraph/
+AUDIT.md
+RELEASE_NOTES_*.md
