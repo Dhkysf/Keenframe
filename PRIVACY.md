@@ -13,6 +13,7 @@ Under Google's ML Kit Terms of Service ([https://developers.google.com/ml-kit/te
 
 - "ML Kit does not send that data and the resultant outputs to Google servers"
 - ML Kit "may contact Google servers ... to receive things like bug fixes, updated models and hardware accelerator compatibility information" and "send metrics about the performance and utilization of the APIs"
+- ML Kit's Google transport library adds the `ACCESS_NETWORK_STATE` permission (it only checks whether the phone is online; Keenframe itself does not use it).
 
 ## What AI Scan sends
 
@@ -22,7 +23,7 @@ Under Google's ML Kit Terms of Service ([https://developers.google.com/ml-kit/te
   - OpenAI: [https://openai.com/policies/privacy-policy](https://openai.com/policies/privacy-policy)
   - OpenRouter: [https://openrouter.ai/privacy](https://openrouter.ai/privacy) (note: `:free` models may be logged or used by the model host)
   - Anthropic: [https://www.anthropic.com/legal/privacy](https://www.anthropic.com/legal/privacy)
-- **Test key:** Sends a tiny text-only request to check that your key works.
+- **Test key:** Sends a request with no text or photo to the provider's model or key endpoint, only to check that the key works.
 
 ## API keys
 
