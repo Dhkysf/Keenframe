@@ -40,6 +40,14 @@ const val SUBJECT_SMOOTH_ALPHA = 0.4
 const val SUBJECT_HOLD_MS = 300L
 const val SUBJECT_JUMP_THRESHOLD = 0.25
 
+const val TARGET_MIN_BOX = 0.1
+const val TARGET_MAX_BOX = 1.0
+const val TARGET_POS_TOL = 0.03
+const val TARGET_ZOOM_TOL = 0.05
+const val TARGET_MOVE_CLOSER_FACTOR = 1.05
+const val TARGET_EXPIRY_MS = 20_000L
+const val TARGET_MAX_ANGLE_DEG = 45.0
+
 enum class Hint {
     PAN_LEFT,
     PAN_RIGHT,
