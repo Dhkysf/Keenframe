@@ -22,4 +22,11 @@
     <string name="no_last_photo">Belum ada foto</string>
     <string name="zoom_reset_cd">Zoom %1$s, ketuk untuk reset</string>
     <string name="capture_save_error">Tidak dapat menyimpan foto</string>
+    <string name="settings">Pengaturan</string>
+    <string name="settings_section_camera">Kamera</string>
+    <string name="setting_mirror_front_camera">Cerminkan kamera depan</string>
+    <string name="setting_mirror_front_camera_help">Simpan swafoto sesuai tampilan di pratinjau</string>
+    <string name="settings_section_about">Tentang</string>
+    <string name="settings_app_version">Versi</string>
+    <string name="aspect_ratio">Rasio aspek</string>
 </resources>
