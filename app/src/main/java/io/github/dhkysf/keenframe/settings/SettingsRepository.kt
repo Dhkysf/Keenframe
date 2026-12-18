@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.emptyPreferences
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.dhkysf.keenframe.camera.CameraAspectRatio
+import io.github.dhkysf.keenframe.core.guide.Composition
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
@@ -21,7 +22,9 @@ data class AppSettings(
     val gridEnabled: Boolean = true,
     val levelEnabled: Boolean = true,
     val exposureHintsEnabled: Boolean = true,
-    val hapticsEnabled: Boolean = true
+    val hapticsEnabled: Boolean = true,
+    val subjectGuideEnabled: Boolean = true,
+    val composition: Composition = Composition.THIRDS
 )
 
 class SettingsRepository(context: Context) {
@@ -35,6 +38,8 @@ class SettingsRepository(context: Context) {
         val GUIDE_LEVEL = booleanPreferencesKey("guide_level")
         val GUIDE_EXPOSURE = booleanPreferencesKey("guide_exposure")
         val GUIDE_HAPTICS = booleanPreferencesKey("guide_haptics")
+        val GUIDE_SUBJECT = booleanPreferencesKey("guide_subject")
+        val GUIDE_COMPOSITION = stringPreferencesKey("guide_composition")
     }
 
     private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
@@ -48,7 +53,9 @@ class SettingsRepository(context: Context) {
             gridEnabled = prefs[Keys.GUIDE_GRID] ?: true,
             levelEnabled = prefs[Keys.GUIDE_LEVEL] ?: true,
             exposureHintsEnabled = prefs[Keys.GUIDE_EXPOSURE] ?: true,
-            hapticsEnabled = prefs[Keys.GUIDE_HAPTICS] ?: true
+            hapticsEnabled = prefs[Keys.GUIDE_HAPTICS] ?: true,
+            subjectGuideEnabled = prefs[Keys.GUIDE_SUBJECT] ?: true,
+            composition = parseComposition(prefs[Keys.GUIDE_COMPOSITION])
         )
     }
 
@@ -75,7 +82,18 @@ class SettingsRepository(context: Context) {
     suspend fun setHapticsEnabled(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[Keys.GUIDE_HAPTICS] = enabled }
     }
+
+    suspend fun setSubjectGuideEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.GUIDE_SUBJECT] = enabled }
+    }
+
+    suspend fun setComposition(composition: Composition) {
+        dataStore.edit { prefs -> prefs[Keys.GUIDE_COMPOSITION] = composition.name }
+    }
 }
 
 internal fun parseAspectRatio(name: String?): CameraAspectRatio =
     CameraAspectRatio.entries.firstOrNull { it.name == name } ?: CameraAspectRatio.RATIO_3_4
+
+internal fun parseComposition(name: String?): Composition =
+    Composition.entries.firstOrNull { it.name == name } ?: Composition.THIRDS

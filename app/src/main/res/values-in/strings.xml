@@ -43,6 +43,11 @@
     <string name="setting_guide_exposure_help">Sarankan penyesuaian kecerahan</string>
     <string name="setting_guide_haptics">Getaran</string>
     <string name="setting_guide_haptics_help">Getar sekali saat siap memotret</string>
+    <string name="setting_guide_subject">Panduan subjek</string>
+    <string name="setting_guide_subject_help">Deteksi wajah atau objek dan arahkan posisinya</string>
+    <string name="setting_guide_composition">Komposisi</string>
+    <string name="composition_thirds">Sepertiga</string>
+    <string name="composition_center">Tengah</string>
     <string name="hint_pan_left">Putar ke kiri</string>
     <string name="hint_pan_right">Putar ke kanan</string>
     <string name="hint_tilt_up">Arahkan ke atas</string>

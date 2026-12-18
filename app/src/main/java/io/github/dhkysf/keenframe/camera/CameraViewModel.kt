@@ -6,6 +6,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.github.dhkysf.keenframe.core.guide.Composition
 import io.github.dhkysf.keenframe.settings.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -62,6 +63,8 @@ data class CameraUiState(
     val levelEnabled: Boolean = true,
     val exposureHintsEnabled: Boolean = true,
     val hapticsEnabled: Boolean = true,
+    val subjectGuideEnabled: Boolean = true,
+    val composition: Composition = Composition.THIRDS,
     val evStep: Double = 0.0,
     val evMin: Double = 0.0,
     val evMax: Double = 0.0,
@@ -93,6 +96,8 @@ class CameraViewModel(
                         levelEnabled = settings.levelEnabled,
                         exposureHintsEnabled = settings.exposureHintsEnabled,
                         hapticsEnabled = settings.hapticsEnabled,
+                        subjectGuideEnabled = settings.subjectGuideEnabled,
+                        composition = settings.composition,
                         isSettingsLoaded = true
                     )
                 }
@@ -185,6 +190,16 @@ class CameraViewModel(
     fun setHapticsEnabled(enabled: Boolean) {
         _uiState.update { it.copy(hapticsEnabled = enabled) }
         viewModelScope.launch { settingsRepository.setHapticsEnabled(enabled) }
+    }
+
+    fun setSubjectGuideEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(subjectGuideEnabled = enabled) }
+        viewModelScope.launch { settingsRepository.setSubjectGuideEnabled(enabled) }
+    }
+
+    fun setComposition(composition: Composition) {
+        _uiState.update { it.copy(composition = composition) }
+        viewModelScope.launch { settingsRepository.setComposition(composition) }
     }
 
     fun onBindError() {

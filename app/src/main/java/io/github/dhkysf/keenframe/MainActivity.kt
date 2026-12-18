@@ -152,6 +152,10 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
             onExposureHintsEnabledChange = cameraViewModel::setExposureHintsEnabled,
             hapticsEnabled = uiState.hapticsEnabled,
             onHapticsEnabledChange = cameraViewModel::setHapticsEnabled,
+            subjectGuideEnabled = uiState.subjectGuideEnabled,
+            onSubjectGuideEnabledChange = cameraViewModel::setSubjectGuideEnabled,
+            composition = uiState.composition,
+            onCompositionChange = cameraViewModel::setComposition,
             onOpenCameraReport = { screen = AppScreen.CAMERA_REPORT },
             onBack = { screen = AppScreen.CAMERA }
         )

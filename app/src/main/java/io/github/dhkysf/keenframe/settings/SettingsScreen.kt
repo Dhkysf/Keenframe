@@ -2,6 +2,7 @@ package io.github.dhkysf.keenframe.settings
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
@@ -11,8 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Switch
@@ -20,14 +24,21 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.dhkysf.keenframe.R
+import io.github.dhkysf.keenframe.core.guide.Composition
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -42,6 +53,10 @@ fun SettingsScreen(
     onExposureHintsEnabledChange: (Boolean) -> Unit,
     hapticsEnabled: Boolean,
     onHapticsEnabledChange: (Boolean) -> Unit,
+    subjectGuideEnabled: Boolean,
+    onSubjectGuideEnabledChange: (Boolean) -> Unit,
+    composition: Composition,
+    onCompositionChange: (Composition) -> Unit,
     onOpenCameraReport: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -111,6 +126,16 @@ fun SettingsScreen(
                 help = stringResource(R.string.setting_guide_haptics_help),
                 checked = hapticsEnabled,
                 onCheckedChange = onHapticsEnabledChange
+            )
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_guide_subject),
+                help = stringResource(R.string.setting_guide_subject_help),
+                checked = subjectGuideEnabled,
+                onCheckedChange = onSubjectGuideEnabledChange
+            )
+            CompositionSettingRow(
+                composition = composition,
+                onCompositionChange = onCompositionChange
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
@@ -186,6 +211,68 @@ private fun SwitchSettingRow(
             checked = checked,
             onCheckedChange = null
         )
+    }
+}
+
+@Composable
+private fun CompositionSettingRow(
+    composition: Composition,
+    onCompositionChange: (Composition) -> Unit
+) {
+    var expanded by remember { mutableStateOf(false) }
+    val labelFor: @Composable (Composition) -> String = { comp ->
+        when (comp) {
+            Composition.THIRDS -> stringResource(R.string.composition_thirds)
+            Composition.CENTER -> stringResource(R.string.composition_center)
+        }
+    }
+
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clickable(role = Role.Button) { expanded = true }
+                .defaultMinSize(minHeight = 56.dp)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(R.string.setting_guide_composition),
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = labelFor(composition),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            Composition.entries.forEach { option ->
+                val isSelected = option == composition
+                DropdownMenuItem(
+                    text = { Text(text = labelFor(option)) },
+                    trailingIcon = if (isSelected) {
+                        {
+                            Icon(
+                                painter = painterResource(R.drawable.ic_check),
+                                contentDescription = null
+                            )
+                        }
+                    } else {
+                        null
+                    },
+                    onClick = {
+                        expanded = false
+                        onCompositionChange(option)
+                    },
+                    modifier = Modifier.semantics { selected = isSelected }
+                )
+            }
+        }
     }
 }
 

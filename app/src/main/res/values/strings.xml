@@ -43,6 +43,11 @@
     <string name="setting_guide_exposure_help">Suggest brightness adjustments</string>
     <string name="setting_guide_haptics">Haptics</string>
     <string name="setting_guide_haptics_help">Vibrate once when ready to shoot</string>
+    <string name="setting_guide_subject">Subject guide</string>
+    <string name="setting_guide_subject_help">Detect a face or object and guide its placement</string>
+    <string name="setting_guide_composition">Composition</string>
+    <string name="composition_thirds">Rule of thirds</string>
+    <string name="composition_center">Center</string>
     <string name="hint_pan_left">Turn left</string>
     <string name="hint_pan_right">Turn right</string>
     <string name="hint_tilt_up">Tilt up</string>
