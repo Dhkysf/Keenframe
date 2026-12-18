@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P03 Camera basics code done.
-- **Next:** P04 Guide engine (core) (after owner P03 phone check).
+- **Phase:** P04 Guide engine (core) done.
+- **Next:** P04b Live guide (app).
 
 ## Done
 
@@ -18,8 +18,8 @@
 - [x] P00 Setup (owner, pushed as `5e9f3d6`)
 - [x] P01 Scaffold
 - [x] P02 Device report (spike) (report received, ADR-14 recorded)
-- [x] P03 Camera basics (code done; awaiting owner checklist)
-- [ ] P04 Guide engine (core)
+- [x] P03 Camera basics
+- [x] P04 Guide engine (core)
 - [ ] P04b Live guide (app)
 - [ ] P05 Manual mode
 - [ ] P06 Scan core
@@ -32,7 +32,7 @@
 
 ## Open manual checks (owner)
 
-- P03 checklist (PLAN §6)
+- None.
 
 ## Known issues
 
