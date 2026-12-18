@@ -13,6 +13,7 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.objects.ObjectDetection
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
+import io.github.dhkysf.keenframe.BuildConfig
 import io.github.dhkysf.keenframe.core.guide.AngularTarget
 import io.github.dhkysf.keenframe.core.guide.Box
 import io.github.dhkysf.keenframe.core.guide.Composition
@@ -166,8 +167,10 @@ class GuideAnalyzer(
             fpsFrameCount++
             val elapsedFpsMs = nowMs - fpsWindowStartMs
             if (elapsedFpsMs >= FPS_LOG_INTERVAL_MS) {
-                val fps = fpsFrameCount * 1000.0 / elapsedFpsMs
-                Log.d("Keenframe", String.format(Locale.ROOT, "guide fps=%.1f", fps))
+                if (BuildConfig.DEBUG) {
+                    val fps = fpsFrameCount * 1000.0 / elapsedFpsMs
+                    Log.d("Keenframe", String.format(Locale.ROOT, "guide fps=%.1f", fps))
+                }
                 fpsWindowStartMs = nowMs
                 fpsFrameCount = 0
             }
