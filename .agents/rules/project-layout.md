@@ -35,7 +35,7 @@ app/
   src/main/AndroidManifest.xml
   src/main/java/io/github/dhkysf/keenframe/
     MainActivity.kt  KeenframeApp.kt (if needed)
-    camera/  CameraPreviewScreen.kt
+    camera/  CameraPreviewScreen.kt  CameraViewModel.kt  CameraBinder.kt
     guide/  scan/  settings/  ui/
     diagnostics/  CameraReportBuilder.kt  CameraReportScreen.kt
   src/main/res/  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07)
