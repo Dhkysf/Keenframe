@@ -59,6 +59,23 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Decision:** `minSdk 26` (Android 8.0); `targetSdk` ≥ 36 (Google Play requires API 36 for new apps/updates from 2026-08-31); MIT licence.
 - **Why:** Covers nearly all active phones while keeping old-device camera quirks manageable; Play-ready from day one.
 
-## ADR-14: Device capabilities of the POCO F4 GT (pending P02)
-- **Decision:** _To be filled from the P02 camera report_: hardware level and `MANUAL_SENSOR` per camera, ISO/exposure ranges, EV step, zoom range, logical multi-camera behaviour.
-- **Consequence:** Decides what P05 manual mode and P06c scene presets may offer.
+## ADR-14: Device capabilities of the POCO F4 GT
+- **Source:** owner's P02 camera report, 2026-12-18 (Xiaomi 21121210G ingres, Android 14 / SDK 34, app 0.1.0-dev).
+- **Cameras exposed to apps:** only 0 (BACK, 26 mm-class main, focal 5.43 mm, f/1.89, sensor 7.3984×5.5552 mm, pixel array 4624×3472) and 1 (FRONT, focal 3.14 mm, f/2.24, sensor 4.1472×3.1232 mm). No logical multi-camera and no physical ids, so the 8 MP ultra-wide and 2 MP macro are not available to third-party apps. Zoom ratio 1.0–10.0 on both (digital above 1×).
+- **Back (0):** hardware level LEVEL_3; capabilities include MANUAL_SENSOR, MANUAL_POST_PROCESSING, RAW, READ_SENSOR_SETTINGS, BURST_CAPTURE. ISO 50–3200 (max analog 3200). Exposure time 61 µs–1 s (1/16393 s–1 s). EV index −24..24, step 1/6 (= −4..+4 EV). AF: OFF, AUTO, MACRO, CONTINUOUS_VIDEO, CONTINUOUS_PICTURE. AE: OFF, ON, ON_AUTO_FLASH, ON_ALWAYS_FLASH. AWB: AUTO + 7 presets + OFF. Flash yes. OIS: none. Largest JPEG/YUV by area 3472×3472 (the full 4624×3472 is RAW-only).
+- **Front (1):** LEVEL_3, MANUAL_SENSOR reported; ISO 50–3200; exposure 88 µs–3.17 s; EV −24..24 step 1/6; AF OFF only (fixed focus); no flash.
+- **Displayed FOV (portrait 3:4, from displayedFov):** back H 54.13° × V 68.53°; front H 52.70° × V 66.88°. The pinned target fixtures use 53.0° × 67.3° as an input; that stays valid because FOV is a parameter. The app uses the real values per camera.
+- **Decisions:**
+  1. Manual ISO/shutter (P05) is allowed on both cameras because both report MANUAL_SENSOR. P05 must still prove it on the phone by reading SENSOR_SENSITIVITY/SENSOR_EXPOSURE_TIME back from capture results, because a reported capability does not guarantee the vendor HAL applies it.
+  2. Shutter UI range: 1/8000 s–1 s on the back camera (clamped to the reported range); ISO 50–3200.
+  3. Scene presets: action 1/500 s and night 1/15 s both fit the range; ISO clamp 50–3200.
+  4. Tap-to-focus and focus ring only when AF AUTO is available (back yes, front no). Flash UI only when a flash unit exists (back yes, front no).
+  5. No lens switching and no ultra-wide in v0.1. Guidance may ask for zoom up to 10×, but above ~2× it is a digital crop; P06c shows a "digital zoom, lower detail" note above 2×.
+  6. No OIS, so the night preset keeps the "brace the phone" tip.
+  7. RAW (DNG, 4624×3472) is possible later (v0.2 backlog).
+- **Revisit when:** a tester with another phone sends a report; HyperOS updates change the report.
+
+## ADR-15: Gallery saving on Android 8–9 needs WRITE_EXTERNAL_STORAGE (maxSdkVersion 28)
+- **Decision:** Declare WRITE_EXTERNAL_STORAGE with android:maxSdkVersion="28". Request it at runtime only on API 26–28, and only when the user first takes a photo.
+- **Why:** On Android 10+ an app can add photos to MediaStore without any storage permission. On Android 8–9 (minSdk 26), inserting into the shared Pictures collection needs this permission. maxSdkVersion="28" means it is never requested or shown on Android 10+.
+- **Rejected:** raising minSdk to 29 (drops Android 8–9 phones for one permission); saving to app-private storage (photos would not appear in the gallery).

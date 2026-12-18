@@ -17,7 +17,7 @@ Owner: a beginner on Windows (Antigravity + Android Studio), test phone **POCO F
 - Network: only `https://generativelanguage.googleapis.com/` and only after a user tap (Scan / Test key). No analytics, crash SDKs, ads, Firebase, or own server.
 - The API key: Keystore-encrypted, never logged, never in backups, never in Git, never in test fixtures. Log tag `Keenframe`; log status codes, not bodies, keys, or images.
 - Dependencies: only those listed in ADR-05. A new dependency needs an ADR and the owner's OK first. Add versions only through `gradle/libs.versions.toml`; never bump AGP/Kotlin/Gradle versions unless the task says so.
-- Permissions: `CAMERA`, `INTERNET` only. Anything else needs an ADR.
+- Permissions: `CAMERA`, `INTERNET`, and `WRITE_EXTERNAL_STORAGE` with `maxSdkVersion="28"` only (ADR-15). Anything else needs an ADR.
 - Manual controls only appear when the device reports support (`docs/DECISIONS.md` device report). Never assume a capability.
 - All UI text in `strings.xml` (`values/` English, `values-in/` Indonesian). No hard-coded UI strings.
 
