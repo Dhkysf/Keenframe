@@ -51,5 +51,6 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.mlkit.`object`.detection)
     implementation(libs.mlkit.face.detection)
+    implementation(libs.haze)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
