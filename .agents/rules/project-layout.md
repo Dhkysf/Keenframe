@@ -37,9 +37,11 @@ app/
   src/main/java/io/github/dhkysf/keenframe/
     MainActivity.kt  KeenframeApp.kt (if needed)
     camera/  CameraPreviewScreen.kt  CameraViewModel.kt  CameraBinder.kt
-    guide/  scan/  settings/  ui/
+    guide/  scan/
+    settings/  SettingsRepository.kt  SettingsScreen.kt
+    ui/
     diagnostics/  CameraReportBuilder.kt  CameraReportScreen.kt
-  src/main/res/  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07)
+  src/main/res/  drawable/ic_settings.xml  drawable/ic_check.xml  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07)
 ```
 
 Git-ignored: `local.properties`, `keystore.properties`, `*.jks`, `*.keystore`, `.gradle/`, `build/`, `.idea/` (except shared code style if any), `.codegraph/`, `AUDIT.md`, `RELEASE_NOTES_*.md`, `captures/`.

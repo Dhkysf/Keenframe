@@ -19,6 +19,7 @@
 - [x] P01 Scaffold
 - [x] P02 Device report (spike) (report received, ADR-14 recorded)
 - [x] P03 Camera basics
+- [x] P03b Settings + mirror toggle + aspect dropdown (code)
 - [x] P04 Guide engine (core)
 - [ ] P04b Live guide (app)
 - [ ] P05 Manual mode
@@ -32,7 +33,7 @@
 
 ## Open manual checks (owner)
 
-- None.
+- P03b checklist
 
 ## Known issues
 

@@ -79,3 +79,8 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Decision:** Declare WRITE_EXTERNAL_STORAGE with android:maxSdkVersion="28". Request it at runtime only on API 26–28, and only when the user first takes a photo.
 - **Why:** On Android 10+ an app can add photos to MediaStore without any storage permission. On Android 8–9 (minSdk 26), inserting into the shared Pictures collection needs this permission. maxSdkVersion="28" means it is never requested or shown on Android 10+.
 - **Rejected:** raising minSdk to 29 (drops Android 8–9 phones for one permission); saving to app-private storage (photos would not appear in the gallery).
+
+## ADR-16: Front-camera mirroring is a user setting (default ON)
+- **Decision:** Saved front-camera photos follow a "Mirror front camera" setting (default ON). Live front-camera preview stays mirrored in both cases. Back-camera photos are never mirrored.
+- **Why:** Matches stock-camera convention (selfies saved as seen in the preview) while letting users turn it OFF so text in selfies reads correctly.
+- **Consequence:** The setting is read at capture time and passed to `ImageCapture.Metadata.isReversedHorizontal`, so toggling it requires no camera rebind.
