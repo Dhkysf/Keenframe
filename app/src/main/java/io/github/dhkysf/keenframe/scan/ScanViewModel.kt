@@ -70,6 +70,7 @@ class ScanViewModel(
     private val captureExecutor = Executors.newSingleThreadExecutor()
     private var activeScanJob: Job? = null
     private var activeTestJob: Job? = null
+    private var scanStartedAtMs = 0L
     private var errorSeq = 0L
 
     init {
@@ -87,7 +88,9 @@ class ScanViewModel(
                             provider = nextProvider,
                             isScanning = false,
                             showPrivacyDialog = false,
-                            testKeyState = TestKeyState.Idle
+                            testKeyState = TestKeyState.Idle,
+                            result = null,
+                            error = null
                         )
                     }
                     val (meta, corrupted) = apiKeyStore.loadMeta(nextProvider)
@@ -132,6 +135,10 @@ class ScanViewModel(
 
     fun removeApiKey(provider: ScanProvider) {
         activeTestJob?.cancel()
+        activeTestJob = null
+        if (_uiState.value.provider == provider) {
+            cancelScan()
+        }
         viewModelScope.launch {
             apiKeyStore.removeKey(provider)
             _uiState.update { state ->
@@ -187,6 +194,7 @@ class ScanViewModel(
 
     fun onScanTapped(binder: CameraBinder, cameraState: CameraUiState) {
         if (_uiState.value.isScanning) {
+            if (SystemClock.elapsedRealtime() - scanStartedAtMs < CANCEL_TAP_GUARD_MS) return
             cancelScan()
             return
         }
@@ -202,6 +210,7 @@ class ScanViewModel(
     }
 
     fun confirmPrivacyAndScan(binder: CameraBinder, cameraState: CameraUiState) {
+        if (_uiState.value.isScanning) return
         _uiState.update { it.copy(showPrivacyDialog = false) }
         viewModelScope.launch {
             settingsRepository.setScanPrivacyAccepted(cameraState.scanProvider, true)
@@ -229,10 +238,11 @@ class ScanViewModel(
 
     private fun startScan(binder: CameraBinder, cameraState: CameraUiState) {
         activeScanJob?.cancel()
+        val tapStartMs = SystemClock.elapsedRealtime()
+        scanStartedAtMs = tapStartMs
+        _uiState.update { it.copy(isScanning = true, result = null, error = null) }
         activeScanJob = viewModelScope.launch {
-            val tapStartMs = SystemClock.elapsedRealtime()
             val provider = cameraState.scanProvider
-            _uiState.update { it.copy(isScanning = true, result = null, error = null) }
             try {
                 val preset = resolveModel(
                     provider = provider,
@@ -341,6 +351,8 @@ class ScanViewModel(
     }
 
     companion object {
+        private const val CANCEL_TAP_GUARD_MS = 300L
+
         fun factory(
             apiKeyStore: ApiKeyStore,
             settingsRepository: SettingsRepository

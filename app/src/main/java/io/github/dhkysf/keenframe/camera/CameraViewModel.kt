@@ -448,6 +448,9 @@ class CameraViewModel(
     }
 
     fun setScanProvider(provider: ScanProvider) {
+        if (provider != _uiState.value.scanProvider && _uiState.value.activeTarget?.source == TargetSource.SCAN) {
+            clearTarget()
+        }
         viewModelScope.launch { settingsRepository.setScanProvider(provider) }
     }
 
