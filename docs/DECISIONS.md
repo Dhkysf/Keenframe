@@ -92,3 +92,8 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 ## ADR-18: Manual mode turns off auto flash and exposure hints
 - **Decision:** While Manual mode is active, hide the flash button (force flash OFF) and turn off the live guide's exposure hints (`exposure = null` to `combine`). Level and subject hints keep working.
 - **Why:** With `CONTROL_AE_MODE_OFF`, auto flash and EV compensation have no effect; showing them would mislead the user.
+
+## ADR-19: Gyro sign convention for target tracking
+- **Decision:** For the back camera, `turnRight = −∫wy` and `tiltDown = −∫wx` (rad/s integrated in portrait-locked device coordinates). For the front camera, both signs are flipped because the preview is mirrored and the lens faces the user. Rotation about `z` is ignored.
+- **Why:** Matches Android's right-hand rule around `+y` (up) and `+x` (right) in portrait orientation.
+- **Status:** To be confirmed by the owner's P06c phone check; if the frame moves the opposite way, the fix is isolated to `GyroTracker.kt` only.
