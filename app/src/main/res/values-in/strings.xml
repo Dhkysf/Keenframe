@@ -26,6 +26,9 @@
     <string name="settings_section_camera">Kamera</string>
     <string name="setting_mirror_front_camera">Cerminkan kamera depan</string>
     <string name="setting_mirror_front_camera_help">Simpan swafoto sesuai tampilan di pratinjau</string>
+    <string name="settings_section_appearance">Tampilan</string>
+    <string name="setting_glass_blur">Efek buram kaca</string>
+    <string name="setting_glass_blur_help">Buramkan pratinjau langsung di balik tombol kamera</string>
     <string name="settings_section_about">Tentang</string>
     <string name="settings_app_version">Versi</string>
     <string name="aspect_ratio">Rasio aspek</string>

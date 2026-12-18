@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,11 +22,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import dev.chrisbanes.haze.HazeState
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.camera.FlashOption
 import io.github.dhkysf.keenframe.core.scan.ScanOutcome
 import io.github.dhkysf.keenframe.core.scan.ScanProvider
 import io.github.dhkysf.keenframe.guide.formatEv
+import io.github.dhkysf.keenframe.ui.glass.GlassAccent
+import io.github.dhkysf.keenframe.ui.glass.GlassCardShape
+import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
+import io.github.dhkysf.keenframe.ui.glass.glass
 
 @Composable
 fun ScanTipCard(
@@ -34,6 +40,7 @@ fun ScanTipCard(
     showFlashSuggestion: Boolean,
     showEvSuggestion: Boolean,
     canApply: Boolean,
+    hazeState: HazeState?,
     onApply: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
@@ -42,8 +49,7 @@ fun ScanTipCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.80f))
+            .glass(GlassCardShape, hazeState)
             .padding(horizontal = 16.dp, vertical = 12.dp)
     ) {
         Row(
@@ -132,6 +138,10 @@ fun ScanTipCard(
                 if (canApply) {
                     Button(
                         onClick = onApply,
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = GlassAccent,
+                            contentColor = GlassOnAccent
+                        ),
                         modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                     ) {
                         Text(text = stringResource(R.string.scan_apply))

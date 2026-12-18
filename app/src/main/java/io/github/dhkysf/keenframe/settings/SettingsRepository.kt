@@ -21,6 +21,7 @@ private val Context.settingsDataStore by preferencesDataStore(name = "keenframe_
 
 data class AppSettings(
     val mirrorFrontCamera: Boolean = true,
+    val glassBlurEnabled: Boolean = true,
     val aspectRatio: CameraAspectRatio = CameraAspectRatio.RATIO_3_4,
     val gridEnabled: Boolean = true,
     val levelEnabled: Boolean = true,
@@ -49,6 +50,7 @@ class SettingsRepository(context: Context) {
 
     private object Keys {
         val MIRROR_FRONT_CAMERA = booleanPreferencesKey("mirror_front_camera")
+        val GLASS_BLUR = booleanPreferencesKey("glass_blur")
         val ASPECT_RATIO = stringPreferencesKey("aspect_ratio")
         val GUIDE_GRID = booleanPreferencesKey("guide_grid")
         val GUIDE_LEVEL = booleanPreferencesKey("guide_level")
@@ -78,6 +80,7 @@ class SettingsRepository(context: Context) {
     val settings: Flow<AppSettings> = preferences.map { prefs ->
         AppSettings(
             mirrorFrontCamera = prefs[Keys.MIRROR_FRONT_CAMERA] ?: true,
+            glassBlurEnabled = prefs[Keys.GLASS_BLUR] ?: true,
             aspectRatio = parseAspectRatio(prefs[Keys.ASPECT_RATIO]),
             gridEnabled = prefs[Keys.GUIDE_GRID] ?: true,
             levelEnabled = prefs[Keys.GUIDE_LEVEL] ?: true,
@@ -103,6 +106,10 @@ class SettingsRepository(context: Context) {
 
     suspend fun setMirrorFrontCamera(enabled: Boolean) {
         dataStore.edit { prefs -> prefs[Keys.MIRROR_FRONT_CAMERA] = enabled }
+    }
+
+    suspend fun setGlassBlurEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.GLASS_BLUR] = enabled }
     }
 
     suspend fun setAspectRatio(ratio: CameraAspectRatio) {

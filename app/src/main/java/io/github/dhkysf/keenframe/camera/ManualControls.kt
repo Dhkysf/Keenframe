@@ -29,8 +29,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeState
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.core.manual.formatShutter
+import io.github.dhkysf.keenframe.ui.glass.GlassAccent
+import io.github.dhkysf.keenframe.ui.glass.GlassCardShape
+import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
+import io.github.dhkysf.keenframe.ui.glass.glass
 import kotlin.math.roundToInt
 
 enum class WbPreset(
@@ -58,64 +63,10 @@ enum class ManualTab(@StringRes val labelRes: Int) {
 }
 
 @Composable
-fun ModePill(
-    isManual: Boolean,
-    onSelectAuto: () -> Unit,
-    onSelectManual: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
-            .background(Color.Black.copy(alpha = 0.65f))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        ModePillSegment(
-            text = stringResource(R.string.mode_auto),
-            selected = !isManual,
-            onClick = onSelectAuto
-        )
-        ModePillSegment(
-            text = stringResource(R.string.mode_manual),
-            selected = isManual,
-            onClick = onSelectManual
-        )
-    }
-}
-
-@Composable
-private fun ModePillSegment(
-    text: String,
-    selected: Boolean,
-    onClick: () -> Unit
-) {
-    val bgColor = if (selected) MaterialTheme.colorScheme.primary else Color.Transparent
-    val textColor = if (selected) Color.Black else Color.White
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minWidth = 64.dp, minHeight = 48.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(bgColor)
-            .semantics { this.selected = selected }
-            .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 16.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = text,
-            color = textColor,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-        )
-    }
-}
-
-@Composable
 fun ManualPanel(
     uiState: CameraUiState,
     selectedTab: ManualTab,
+    hazeState: HazeState?,
     onSelectTab: (ManualTab) -> Unit,
     onSelectIso: (Int) -> Unit,
     onSelectShutter: (Long) -> Unit,
@@ -132,8 +83,7 @@ fun ManualPanel(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(Color.Black.copy(alpha = 0.72f))
+            .glass(GlassCardShape, hazeState)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
@@ -246,7 +196,7 @@ fun ManualPanel(
                                 .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
                                 .clip(RoundedCornerShape(16.dp))
                                 .background(
-                                    if (isSelected) MaterialTheme.colorScheme.primary
+                                    if (isSelected) GlassAccent
                                     else Color.White.copy(alpha = 0.14f)
                                 )
                                 .semantics { selected = isSelected }
@@ -256,7 +206,7 @@ fun ManualPanel(
                         ) {
                             Text(
                                 text = stringResource(preset.labelRes),
-                                color = if (isSelected) Color.Black else Color.White,
+                                color = if (isSelected) GlassOnAccent else Color.White,
                                 fontSize = 12.sp,
                                 fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Normal
                             )

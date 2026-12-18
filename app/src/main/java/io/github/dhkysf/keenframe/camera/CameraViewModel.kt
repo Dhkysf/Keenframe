@@ -76,6 +76,7 @@ data class CameraUiState(
     val lastPhotoThumbnail: Bitmap? = null,
     val captureErrorSeq: Long = 0L,
     val mirrorFrontCamera: Boolean = true,
+    val glassBlurEnabled: Boolean = true,
     val isSettingsLoaded: Boolean = false,
     val guideEnabled: Boolean = true,
     val gridEnabled: Boolean = true,
@@ -141,6 +142,7 @@ class CameraViewModel(
                 _uiState.update {
                     it.copy(
                         mirrorFrontCamera = settings.mirrorFrontCamera,
+                        glassBlurEnabled = settings.glassBlurEnabled,
                         aspectRatio = settings.aspectRatio,
                         gridEnabled = settings.gridEnabled,
                         levelEnabled = settings.levelEnabled,
@@ -209,6 +211,13 @@ class CameraViewModel(
         _uiState.update { it.copy(mirrorFrontCamera = enabled) }
         viewModelScope.launch {
             settingsRepository.setMirrorFrontCamera(enabled)
+        }
+    }
+
+    fun setGlassBlurEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(glassBlurEnabled = enabled) }
+        viewModelScope.launch {
+            settingsRepository.setGlassBlurEnabled(enabled)
         }
     }
 

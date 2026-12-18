@@ -44,6 +44,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.chrisbanes.haze.HazeState
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.camera.CameraAspectRatio
 import io.github.dhkysf.keenframe.core.guide.Box
@@ -52,6 +53,7 @@ import io.github.dhkysf.keenframe.core.guide.LevelState
 import io.github.dhkysf.keenframe.core.guide.PlacementStatus
 import io.github.dhkysf.keenframe.core.guide.TARGET_DIGITAL_ZOOM_NOTE
 import io.github.dhkysf.keenframe.core.guide.levelRaw
+import io.github.dhkysf.keenframe.ui.glass.GlassChip
 import kotlinx.coroutines.delay
 import java.util.Locale
 import kotlin.math.abs
@@ -82,6 +84,7 @@ fun GuideOverlay(
     hasActiveTarget: Boolean,
     targetLostSource: TargetSource?,
     draftBox: Box?,
+    hazeState: HazeState?,
     onApplyEv: (Double) -> Unit,
     onApplyZoom: (Double) -> Unit,
     onClearTarget: () -> Unit,
@@ -337,15 +340,7 @@ fun GuideOverlay(
                 val lostText = stringResource(
                     if (targetLostSource == TargetSource.USER) R.string.target_lost_user else R.string.target_lost_scan
                 )
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(Color.Black.copy(alpha = 0.72f))
-                        .padding(horizontal = 16.dp, vertical = 10.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(text = lostText, color = Color.White, fontSize = 14.sp)
-                }
+                GlassChip(text = lostText, hazeState = hazeState)
             } else {
                 val chip = shownChip
                 if (chip != null) {
@@ -363,69 +358,39 @@ fun GuideOverlay(
                         (chip.hint == Hint.ZOOM_IN || chip.hint == Hint.ZOOM_OUT) &&
                         zoomTarget != null
 
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(Color.Black.copy(alpha = 0.72f))
-                            .then(
-                                when {
-                                    isEvAction -> Modifier
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .clickable(role = Role.Button) { onApplyEv(evValue!!) }
-                                    isZoomAction -> Modifier
-                                        .defaultMinSize(minHeight = 48.dp)
-                                        .clickable(role = Role.Button) { onApplyZoom(zoomTarget!!) }
-                                    else -> Modifier
-                                }
-                            )
-                            .padding(horizontal = 16.dp, vertical = 10.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Text(
-                            text = chipText,
-                            color = Color.White,
-                            fontSize = 14.sp
-                        )
-                    }
+                    GlassChip(
+                        text = chipText,
+                        hazeState = hazeState,
+                        onClick = when {
+                            isEvAction -> ({ onApplyEv(evValue!!) })
+                            isZoomAction -> ({ onApplyZoom(zoomTarget!!) })
+                            else -> null
+                        }
+                    )
                 }
             }
 
             if (hasActiveTarget && currentZoom.toDouble() > TARGET_DIGITAL_ZOOM_NOTE) {
                 Spacer(modifier = Modifier.height(6.dp))
-                Box(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .padding(horizontal = 12.dp, vertical = 4.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.target_digital_zoom_note),
-                        color = Color.White.copy(alpha = 0.9f),
-                        fontSize = 12.sp
-                    )
-                }
+                GlassChip(
+                    text = stringResource(R.string.target_digital_zoom_note),
+                    hazeState = hazeState,
+                    textColor = Color.White.copy(alpha = 0.9f)
+                )
             }
         }
 
         if (hasActiveTarget) {
             val clearCd = stringResource(R.string.target_clear_frame)
-            Box(
+            GlassChip(
+                text = "✕",
+                hazeState = hazeState,
+                contentDescription = clearCd,
+                onClick = onClearTarget,
                 modifier = topAreaModifier
                     .align(Alignment.TopEnd)
                     .padding(end = 12.dp)
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.72f))
-                    .semantics { contentDescription = clearCd }
-                    .clickable(role = Role.Button, onClick = onClearTarget),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    text = "✕",
-                    color = Color.White,
-                    fontSize = 16.sp
-                )
-            }
+            )
         }
     }
 }

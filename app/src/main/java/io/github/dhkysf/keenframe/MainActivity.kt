@@ -161,6 +161,8 @@ private fun KeenframeRoot(
         screen == AppScreen.SETTINGS -> SettingsScreen(
             mirrorFrontCamera = uiState.mirrorFrontCamera,
             onMirrorFrontCameraChange = cameraViewModel::setMirrorFrontCamera,
+            glassBlurEnabled = uiState.glassBlurEnabled,
+            onGlassBlurEnabledChange = cameraViewModel::setGlassBlurEnabled,
             gridEnabled = uiState.gridEnabled,
             onGridEnabledChange = cameraViewModel::setGridEnabled,
             levelEnabled = uiState.levelEnabled,

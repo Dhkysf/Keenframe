@@ -69,6 +69,8 @@ import io.github.dhkysf.keenframe.scan.scanPrivacyNotice
 fun SettingsScreen(
     mirrorFrontCamera: Boolean,
     onMirrorFrontCameraChange: (Boolean) -> Unit,
+    glassBlurEnabled: Boolean,
+    onGlassBlurEnabledChange: (Boolean) -> Unit,
     gridEnabled: Boolean,
     onGridEnabledChange: (Boolean) -> Unit,
     levelEnabled: Boolean,
@@ -147,6 +149,16 @@ fun SettingsScreen(
                 help = stringResource(R.string.setting_mirror_front_camera_help),
                 checked = mirrorFrontCamera,
                 onCheckedChange = onMirrorFrontCameraChange
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionHeader(title = stringResource(R.string.settings_section_appearance))
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_glass_blur),
+                help = stringResource(R.string.setting_glass_blur_help),
+                checked = glassBlurEnabled,
+                onCheckedChange = onGlassBlurEnabledChange
             )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))

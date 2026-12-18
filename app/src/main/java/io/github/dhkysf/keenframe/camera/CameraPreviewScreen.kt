@@ -14,6 +14,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.camera.compose.CameraXViewfinder
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.viewfinder.core.FocusState
+import androidx.camera.viewfinder.core.ImplementationMode
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -28,12 +29,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
@@ -41,7 +45,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -54,6 +57,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -64,6 +68,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
@@ -72,7 +77,9 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -80,12 +87,17 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.core.guide.Box as GuideBox
 import io.github.dhkysf.keenframe.core.guide.TARGET_MIN_BOX
@@ -104,6 +116,15 @@ import io.github.dhkysf.keenframe.scan.ScanTipCard
 import io.github.dhkysf.keenframe.scan.ScanViewModel
 import io.github.dhkysf.keenframe.scan.scanErrorMessage
 import io.github.dhkysf.keenframe.scan.scanPrivacyNotice
+import io.github.dhkysf.keenframe.ui.glass.GlassAccent
+import io.github.dhkysf.keenframe.ui.glass.GlassBorder
+import io.github.dhkysf.keenframe.ui.glass.GlassCapsule
+import io.github.dhkysf.keenframe.ui.glass.GlassChip
+import io.github.dhkysf.keenframe.ui.glass.GlassIconButton
+import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
+import io.github.dhkysf.keenframe.ui.glass.GlassPill
+import io.github.dhkysf.keenframe.ui.glass.GlassSnackbar
+import io.github.dhkysf.keenframe.ui.glass.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -144,6 +165,11 @@ fun CameraPreviewScreen(
     var draftBox by remember { mutableStateOf<GuideBox?>(null) }
     val snackbarHostState = remember { SnackbarHostState() }
     val saveErrorText = stringResource(R.string.capture_save_error)
+    val hazeState = rememberHazeState()
+    val activeHazeState = if (uiState.glassBlurEnabled) hazeState else null
+    val density = LocalDensity.current
+    var topBarHeightPx by remember { mutableIntStateOf(0) }
+    var bottomControlsHeightPx by remember { mutableIntStateOf(0) }
 
     val triggerCapture = remember(binder, viewModel, context) {
         {
@@ -567,7 +593,20 @@ fun CameraPreviewScreen(
             if (request != null) {
                 CameraXViewfinder(
                     surfaceRequest = request,
-                    modifier = Modifier.fillMaxSize(),
+                    implementationMode = if (uiState.glassBlurEnabled) {
+                        ImplementationMode.EMBEDDED
+                    } else {
+                        ImplementationMode.EXTERNAL
+                    },
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(
+                            if (uiState.glassBlurEnabled) {
+                                Modifier.hazeSource(state = hazeState)
+                            } else {
+                                Modifier
+                            }
+                        ),
                     alignment = Alignment.Center,
                     contentScale = ContentScale.Crop,
                     isTapToFocusEnabled = uiState.supportsAutoFocus,
@@ -597,6 +636,7 @@ fun CameraPreviewScreen(
                 hasActiveTarget = uiState.activeTarget != null,
                 targetLostSource = uiState.targetLost?.source,
                 draftBox = draftBox,
+                hazeState = activeHazeState,
                 onApplyEv = { ev ->
                     if (uiState.evStep > 0.0) {
                         val index = (ev / uiState.evStep).roundToInt()
@@ -636,13 +676,26 @@ fun CameraPreviewScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .background(Color.Black.copy(alpha = 0.45f))
+                        .background(Color(0x73000000))
                 )
             }
         }
 
+        Box(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .height(280.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(Color.Transparent, Color.Black.copy(alpha = 0.45f))
+                    )
+                )
+        )
+
         TopControlsBar(
             uiState = uiState,
+            hazeState = activeHazeState,
             onCycleFlash = viewModel::cycleFlash,
             onSelectAspectRatio = { ratio ->
                 scanViewModel.cancelScan()
@@ -654,105 +707,106 @@ fun CameraPreviewScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
+                .onGloballyPositioned { topBarHeightPx = it.size.height }
                 .statusBarsPadding()
-                .padding(horizontal = 12.dp, vertical = 8.dp)
+                .padding(horizontal = 16.dp, vertical = 8.dp)
         )
+
+        val scanResult = scanState.result
+        if (scanResult != null) {
+            val showFlash = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode
+            val showEv = !uiState.isManualMode && uiState.evStep > 0.0
+            val canApplyManual = uiState.supportsManual &&
+                sceneTargetShutterNs(scanResult.sceneType) != null &&
+                uiState.autoIso != null &&
+                uiState.autoExposureNs != null
+            val canApply = (showEv && scanResult.ev != 0.0) ||
+                (showFlash && scanResult.flash != uiState.activeFlashMode.name.lowercase()) ||
+                canApplyManual
+            ScanTipCard(
+                result = scanResult,
+                currentFlash = uiState.activeFlashMode,
+                showFlashSuggestion = showFlash,
+                showEvSuggestion = showEv,
+                canApply = canApply,
+                hazeState = activeHazeState,
+                onApply = {
+                    val enteredManual = viewModel.applyScanPreset(scanResult.sceneType, scanResult.flash)
+                    if (enteredManual) {
+                        binder.setExposureCompensationIndex(0)
+                    } else if (showEv && scanResult.ev != 0.0) {
+                        val index = (scanResult.ev / uiState.evStep).roundToInt()
+                            .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
+                        binder.setExposureCompensationIndex(index)
+                        viewModel.setEvIndex(index)
+                    }
+                },
+                onClear = {
+                    scanViewModel.clearResult()
+                    viewModel.clearTarget()
+                },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = with(density) { topBarHeightPx.toDp() } + 8.dp)
+            )
+        }
 
         var selectedManualTab by remember { mutableStateOf(ManualTab.ISO) }
 
-        Column(
+        BottomControlsBar(
+            uiState = uiState,
+            isReady = isReady,
+            isScanning = scanState.isScanning,
+            hazeState = activeHazeState,
+            onScanClick = {
+                if (!scanState.isScanning) {
+                    viewModel.clearTarget()
+                }
+                scanViewModel.onScanTapped(binder, uiState)
+            },
+            selectedManualTab = selectedManualTab,
+            onSelectManualTab = { selectedManualTab = it },
+            onEnterManual = viewModel::enterManualMode,
+            onExitManual = viewModel::exitManualMode,
+            onSelectManualIso = viewModel::setManualIso,
+            onSelectManualShutter = viewModel::setManualShutter,
+            onSelectManualWb = viewModel::setManualWb,
+            onResetZoom = {
+                binder.setZoomRatio(1.0f)
+                viewModel.resetZoomState()
+            },
+            onResetEv = {
+                binder.setExposureCompensationIndex(0)
+                viewModel.setEvIndex(0)
+            },
+            onOpenThumbnail = {
+                val uri = uiState.lastPhotoUri ?: return@BottomControlsBar
+                openInGallery(context, uri)
+            },
+            onShutterClick = {
+                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                    ContextCompat.checkSelfPermission(
+                        context,
+                        Manifest.permission.WRITE_EXTERNAL_STORAGE
+                    ) != PackageManager.PERMISSION_GRANTED
+                ) {
+                    writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                } else {
+                    triggerCapture()
+                }
+            },
+            onSwitchCamera = {
+                scanViewModel.cancelScan()
+                scanViewModel.clearResult()
+                viewModel.toggleCamera()
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .onGloballyPositioned { bottomControlsHeightPx = it.size.height }
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            val scanResult = scanState.result
-            if (scanResult != null) {
-                val showFlash = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode
-                val showEv = !uiState.isManualMode && uiState.evStep > 0.0
-                val canApplyManual = uiState.supportsManual &&
-                    sceneTargetShutterNs(scanResult.sceneType) != null &&
-                    uiState.autoIso != null &&
-                    uiState.autoExposureNs != null
-                val canApply = (showEv && scanResult.ev != 0.0) ||
-                    (showFlash && scanResult.flash != uiState.activeFlashMode.name.lowercase()) ||
-                    canApplyManual
-                ScanTipCard(
-                    result = scanResult,
-                    currentFlash = uiState.activeFlashMode,
-                    showFlashSuggestion = showFlash,
-                    showEvSuggestion = showEv,
-                    canApply = canApply,
-                    onApply = {
-                        val enteredManual = viewModel.applyScanPreset(scanResult.sceneType, scanResult.flash)
-                        if (enteredManual) {
-                            binder.setExposureCompensationIndex(0)
-                        } else if (showEv && scanResult.ev != 0.0) {
-                            val index = (scanResult.ev / uiState.evStep).roundToInt()
-                                .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
-                            binder.setExposureCompensationIndex(index)
-                            viewModel.setEvIndex(index)
-                        }
-                    },
-                    onClear = {
-                        scanViewModel.clearResult()
-                        viewModel.clearTarget()
-                    },
-                    modifier = Modifier.padding(bottom = 12.dp)
-                )
-            }
-
-            BottomControlsBar(
-                uiState = uiState,
-                isReady = isReady,
-                isScanning = scanState.isScanning,
-                onScanClick = {
-                    if (!scanState.isScanning) {
-                        viewModel.clearTarget()
-                    }
-                    scanViewModel.onScanTapped(binder, uiState)
-                },
-                selectedManualTab = selectedManualTab,
-                onSelectManualTab = { selectedManualTab = it },
-                onEnterManual = viewModel::enterManualMode,
-                onExitManual = viewModel::exitManualMode,
-                onSelectManualIso = viewModel::setManualIso,
-                onSelectManualShutter = viewModel::setManualShutter,
-                onSelectManualWb = viewModel::setManualWb,
-                onResetZoom = {
-                    binder.setZoomRatio(1.0f)
-                    viewModel.resetZoomState()
-                },
-                onResetEv = {
-                    binder.setExposureCompensationIndex(0)
-                    viewModel.setEvIndex(0)
-                },
-                onOpenThumbnail = {
-                    val uri = uiState.lastPhotoUri ?: return@BottomControlsBar
-                    openInGallery(context, uri)
-                },
-                onShutterClick = {
-                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-                        ContextCompat.checkSelfPermission(
-                            context,
-                            Manifest.permission.WRITE_EXTERNAL_STORAGE
-                        ) != PackageManager.PERMISSION_GRANTED
-                    ) {
-                        writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                    } else {
-                        triggerCapture()
-                    }
-                },
-                onSwitchCamera = {
-                    scanViewModel.cancelScan()
-                    scanViewModel.clearResult()
-                    viewModel.toggleCamera()
-                },
-                modifier = Modifier.fillMaxWidth()
-            )
-        }
+                .padding(bottom = 20.dp)
+        )
 
         if (scanState.showPrivacyDialog) {
             AlertDialog(
@@ -778,15 +832,18 @@ fun CameraPreviewScreen(
             hostState = snackbarHostState,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .navigationBarsPadding()
-                .padding(bottom = 16.dp)
-        )
+                .padding(horizontal = 16.dp)
+                .padding(bottom = with(density) { bottomControlsHeightPx.toDp() } + 12.dp)
+        ) { data ->
+            GlassSnackbar(data = data, hazeState = activeHazeState)
+        }
     }
 }
 
 @Composable
 private fun TopControlsBar(
     uiState: CameraUiState,
+    hazeState: HazeState?,
     onCycleFlash: () -> Unit,
     onSelectAspectRatio: (CameraAspectRatio) -> Unit,
     onToggleGuide: () -> Unit,
@@ -801,26 +858,33 @@ private fun TopControlsBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (uiState.hasFlashUnit && uiState.isBackCamera && !uiState.isManualMode) {
-            val (labelRes, cdRes) = when (uiState.backFlashMode) {
-                FlashOption.OFF -> R.string.flash_label_off to R.string.flash_off
-                FlashOption.AUTO -> R.string.flash_label_auto to R.string.flash_auto
-                FlashOption.ON -> R.string.flash_label_on to R.string.flash_on
+            val (iconRes, cdRes) = when (uiState.backFlashMode) {
+                FlashOption.OFF -> R.drawable.ic_flash_off to R.string.flash_off
+                FlashOption.AUTO -> R.drawable.ic_flash_auto to R.string.flash_auto
+                FlashOption.ON -> R.drawable.ic_flash_on to R.string.flash_on
             }
-            val cd = stringResource(cdRes)
-            OverlayPillButton(
-                text = stringResource(labelRes),
-                contentDescription = cd,
+            GlassIconButton(
+                contentDescription = stringResource(cdRes),
+                hazeState = hazeState,
                 onClick = onCycleFlash
-            )
+            ) {
+                Icon(
+                    painter = painterResource(iconRes),
+                    contentDescription = null,
+                    tint = Color.White,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
         } else {
-            Spacer(modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp))
+            Spacer(modifier = Modifier.size(48.dp))
         }
 
         Box {
             val ratioCd = stringResource(R.string.aspect_ratio_cd, uiState.aspectRatio.label)
-            OverlayPillButton(
+            GlassPill(
                 text = uiState.aspectRatio.label,
                 contentDescription = ratioCd,
+                hazeState = hazeState,
                 enabled = !uiState.isCapturing,
                 onClick = { aspectMenuExpanded = true }
             )
@@ -855,26 +919,24 @@ private fun TopControlsBar(
         val guideCd = stringResource(
             if (uiState.guideEnabled) R.string.guide_on_cd else R.string.guide_off_cd
         )
-        OverlayPillButton(
+        GlassPill(
             text = stringResource(R.string.guide_toggle_label),
             contentDescription = guideCd,
+            hazeState = hazeState,
             onClick = onToggleGuide,
-            textColor = if (uiState.guideEnabled) MaterialTheme.colorScheme.primary else Color.White
+            textColor = if (uiState.guideEnabled) GlassAccent else Color.White
         )
 
-        IconButton(
-            onClick = onOpenSettings,
-            modifier = Modifier
-                .size(48.dp)
-                .background(
-                    color = Color.Black.copy(alpha = 0.65f),
-                    shape = CircleShape
-                )
+        GlassIconButton(
+            contentDescription = stringResource(R.string.settings),
+            hazeState = hazeState,
+            onClick = onOpenSettings
         ) {
             Icon(
                 painter = painterResource(R.drawable.ic_settings),
-                contentDescription = stringResource(R.string.settings),
-                tint = Color.White
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(20.dp)
             )
         }
     }
@@ -885,6 +947,7 @@ private fun BottomControlsBar(
     uiState: CameraUiState,
     isReady: Boolean,
     isScanning: Boolean,
+    hazeState: HazeState?,
     onScanClick: () -> Unit,
     selectedManualTab: ManualTab,
     onSelectManualTab: (ManualTab) -> Unit,
@@ -902,40 +965,144 @@ private fun BottomControlsBar(
 ) {
     Column(
         modifier = modifier,
-        horizontalAlignment = Alignment.CenterHorizontally
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         if (uiState.isManualMode) {
             ManualPanel(
                 uiState = uiState,
                 selectedTab = selectedManualTab,
+                hazeState = hazeState,
                 onSelectTab = onSelectManualTab,
                 onSelectIso = onSelectManualIso,
                 onSelectShutter = onSelectManualShutter,
-                onSelectWb = onSelectManualWb,
-                modifier = Modifier.padding(bottom = 12.dp)
+                onSelectWb = onSelectManualWb
             )
         }
 
         Row(
-            modifier = Modifier.padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            if (uiState.supportsManual) {
-                ModePill(
-                    isManual = uiState.isManualMode,
-                    onSelectAuto = onExitManual,
-                    onSelectManual = onEnterManual
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                if (uiState.isManualMode) {
+                    val isoText = uiState.appliedIso?.let { "ISO $it" } ?: "ISO —"
+                    val shutterText = uiState.appliedExposureNs?.let { formatShutter(it) } ?: "—"
+                    val wbPreset = WbPreset.fromCamera2Mode(uiState.appliedAwbMode)
+                    val wbBadge = if (wbPreset != null) stringResource(wbPreset.badgeRes) else "—"
+                    GlassChip(hazeState = hazeState) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                text = isoText,
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            Text(
+                                text = "$shutterText · $wbBadge",
+                                color = Color.White,
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                            if (uiState.manualNotApplied) {
+                                Text(
+                                    text = stringResource(R.string.manual_not_applied),
+                                    color = MaterialTheme.colorScheme.error,
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            val presetEvDelta = uiState.manualPresetEvDelta
+                            if (presetEvDelta != null && abs(presetEvDelta) >= SCENE_PRESET_EV_DELTA_WARN) {
+                                Text(
+                                    text = stringResource(
+                                        if (presetEvDelta > 0.0) R.string.manual_preset_darker
+                                        else R.string.manual_preset_brighter
+                                    ),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            if (uiState.manualPresetBracePhone) {
+                                Text(
+                                    text = stringResource(R.string.manual_preset_brace_phone),
+                                    color = Color.White.copy(alpha = 0.85f),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        }
+                    }
+                } else if (uiState.evIndex != 0 && uiState.evStep > 0.0) {
+                    val evFormatted = formatEv(uiState.evIndex * uiState.evStep)
+                    GlassChip(
+                        text = stringResource(R.string.ev_badge_label, evFormatted),
+                        hazeState = hazeState,
+                        contentDescription = stringResource(R.string.ev_reset_cd, evFormatted),
+                        onClick = onResetEv
+                    )
+                }
+            }
+
+            Box(
+                modifier = Modifier.weight(1f),
+                contentAlignment = Alignment.Center
+            ) {
+                val zoomLabel = String.format(Locale.ROOT, "%.1f×", uiState.zoomRatio)
+                val zoomCd = stringResource(R.string.zoom_reset_cd, zoomLabel)
+                GlassChip(
+                    text = zoomLabel,
+                    hazeState = hazeState,
+                    contentDescription = zoomCd,
+                    onClick = onResetZoom
                 )
             }
-            TextButton(
-                onClick = onScanClick,
+
+            Box(modifier = Modifier.weight(1f))
+        }
+
+        GlassCapsule(hazeState = hazeState) {
+            if (uiState.supportsManual) {
+                CapsuleTabSegment(
+                    text = stringResource(R.string.mode_auto),
+                    selected = !uiState.isManualMode,
+                    onClick = onExitManual
+                )
+                CapsuleTabSegment(
+                    text = stringResource(R.string.mode_manual),
+                    selected = uiState.isManualMode,
+                    onClick = onEnterManual
+                )
+                Box(
+                    modifier = Modifier
+                        .padding(horizontal = 4.dp)
+                        .width(1.dp)
+                        .height(20.dp)
+                        .background(Color.White.copy(alpha = 0.22f))
+                )
+            }
+            Row(
                 modifier = Modifier
-                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    .background(
-                        color = Color.Black.copy(alpha = 0.65f),
-                        shape = RoundedCornerShape(24.dp)
-                    )
+                    .fillMaxHeight()
+                    .defaultMinSize(minWidth = 48.dp)
+                    .clip(CircleShape)
+                    .clickable(role = Role.Button, onClick = onScanClick)
+                    .padding(horizontal = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 if (isScanning) {
                     CircularProgressIndicator(
@@ -943,192 +1110,141 @@ private fun BottomControlsBar(
                         color = Color.White,
                         strokeWidth = 2.dp
                     )
-                    Spacer(modifier = Modifier.size(6.dp))
                     Text(
                         text = stringResource(R.string.scan_cancel),
                         color = Color.White,
-                        fontSize = 13.sp
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.Medium
                     )
                 } else {
+                    Icon(
+                        painter = painterResource(R.drawable.ic_sparkle),
+                        contentDescription = null,
+                        tint = GlassAccent,
+                        modifier = Modifier.size(16.dp)
+                    )
                     Text(
                         text = stringResource(R.string.scan_button),
                         color = Color.White,
                         fontSize = 13.sp,
-                        modifier = Modifier.padding(horizontal = 6.dp)
+                        fontWeight = FontWeight.Medium
                     )
                 }
-            }
-        }
-
-        Row(
-            modifier = Modifier.padding(bottom = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            val zoomLabel = String.format(Locale.ROOT, "%.1f×", uiState.zoomRatio)
-            val zoomCd = stringResource(R.string.zoom_reset_cd, zoomLabel)
-            OverlayPillButton(
-                text = zoomLabel,
-                contentDescription = zoomCd,
-                onClick = onResetZoom
-            )
-            if (uiState.isManualMode) {
-                val isoText = uiState.appliedIso?.let { "ISO $it" } ?: "ISO —"
-                val shutterText = uiState.appliedExposureNs?.let { formatShutter(it) } ?: "—"
-                val wbPreset = WbPreset.fromCamera2Mode(uiState.appliedAwbMode)
-                val wbBadge = if (wbPreset != null) stringResource(wbPreset.badgeRes) else "—"
-                Column(
-                    modifier = Modifier
-                        .clip(RoundedCornerShape(18.dp))
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = "$isoText · $shutterText · $wbBadge",
-                        color = Color.White,
-                        fontSize = 12.sp
-                    )
-                    if (uiState.manualNotApplied) {
-                        Text(
-                            text = stringResource(R.string.manual_not_applied),
-                            color = MaterialTheme.colorScheme.error,
-                            fontSize = 11.sp
-                        )
-                    }
-                    val presetEvDelta = uiState.manualPresetEvDelta
-                    if (presetEvDelta != null && abs(presetEvDelta) >= SCENE_PRESET_EV_DELTA_WARN) {
-                        Text(
-                            text = stringResource(
-                                if (presetEvDelta > 0.0) R.string.manual_preset_darker
-                                else R.string.manual_preset_brighter
-                            ),
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 11.sp
-                        )
-                    }
-                    if (uiState.manualPresetBracePhone) {
-                        Text(
-                            text = stringResource(R.string.manual_preset_brace_phone),
-                            color = Color.White.copy(alpha = 0.85f),
-                            fontSize = 11.sp
-                        )
-                    }
-                }
-            } else if (uiState.evIndex != 0 && uiState.evStep > 0.0) {
-                val evFormatted = formatEv(uiState.evIndex * uiState.evStep)
-                OverlayPillButton(
-                    text = stringResource(R.string.ev_badge_label, evFormatted),
-                    contentDescription = stringResource(R.string.ev_reset_cd, evFormatted),
-                    onClick = onResetEv
-                )
             }
         }
 
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 32.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .padding(horizontal = 16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val thumbCd = if (uiState.lastPhotoUri != null) {
-                stringResource(R.string.open_last_photo)
-            } else {
-                stringResource(R.string.no_last_photo)
-            }
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .border(1.5.dp, Color.White.copy(alpha = 0.7f), CircleShape)
-                    .semantics { contentDescription = thumbCd }
-                    .clickable(
-                        enabled = uiState.lastPhotoUri != null,
-                        role = Role.Button,
-                        onClick = onOpenThumbnail
-                    ),
+                modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center
             ) {
+                val thumbCd = if (uiState.lastPhotoUri != null) {
+                    stringResource(R.string.open_last_photo)
+                } else {
+                    stringResource(R.string.no_last_photo)
+                }
                 val bmp = uiState.lastPhotoThumbnail
-                if (bmp != null) {
-                    Image(
-                        bitmap = bmp.asImageBitmap(),
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.fillMaxSize()
-                    )
+                Box(
+                    modifier = Modifier
+                        .size(48.dp)
+                        .then(
+                            if (bmp == null) {
+                                Modifier.glass(CircleShape, hazeState)
+                            } else {
+                                Modifier
+                                    .clip(CircleShape)
+                                    .border(1.dp, GlassBorder, CircleShape)
+                            }
+                        )
+                        .semantics { contentDescription = thumbCd }
+                        .clickable(
+                            enabled = uiState.lastPhotoUri != null,
+                            role = Role.Button,
+                            onClick = onOpenThumbnail
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (bmp != null) {
+                        Image(
+                            bitmap = bmp.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.fillMaxSize()
+                        )
+                    }
                 }
             }
 
-            val shutterCd = stringResource(R.string.take_photo)
-            val shutterRingColor = if (isReady) {
-                MaterialTheme.colorScheme.primary
-            } else {
-                Color.White
-            }
             Box(
-                modifier = Modifier
-                    .size(72.dp)
-                    .clip(CircleShape)
-                    .border(4.dp, shutterRingColor, CircleShape)
-                    .padding(6.dp)
-                    .clip(CircleShape)
-                    .background(if (uiState.isCapturing) Color.White.copy(alpha = 0.4f) else Color.White)
-                    .semantics { contentDescription = shutterCd }
-                    .clickable(
-                        enabled = !uiState.isCapturing,
-                        role = Role.Button,
-                        onClick = onShutterClick
-                    ),
+                modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                if (uiState.isCapturing) {
-                    CircularProgressIndicator(
-                        modifier = Modifier.size(28.dp),
-                        color = Color.Black,
-                        strokeWidth = 2.5.dp
-                    )
+                val shutterCd = stringResource(R.string.take_photo)
+                val shutterRingColor = if (isReady) GlassAccent else Color.White
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .clip(CircleShape)
+                        .border(4.dp, shutterRingColor, CircleShape)
+                        .padding(6.dp)
+                        .clip(CircleShape)
+                        .background(if (uiState.isCapturing) Color.White.copy(alpha = 0.4f) else Color.White)
+                        .semantics { contentDescription = shutterCd }
+                        .clickable(
+                            enabled = !uiState.isCapturing,
+                            role = Role.Button,
+                            onClick = onShutterClick
+                        ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (uiState.isCapturing) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(28.dp),
+                            color = Color.Black,
+                            strokeWidth = 2.5.dp
+                        )
+                    }
                 }
             }
 
-            val switchCd = stringResource(R.string.switch_camera)
             Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f))
-                    .semantics { contentDescription = switchCd }
-                    .clickable(
-                        enabled = !uiState.isCapturing,
-                        role = Role.Button,
-                        onClick = onSwitchCamera
-                    ),
+                modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                Canvas(modifier = Modifier.size(22.dp)) {
-                    val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
-                    val inset = 2.dp.toPx()
-                    val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
-                    drawArc(
-                        color = Color.White,
-                        startAngle = 35f,
-                        sweepAngle = 115f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = stroke
-                    )
-                    drawArc(
-                        color = Color.White,
-                        startAngle = 215f,
-                        sweepAngle = 115f,
-                        useCenter = false,
-                        topLeft = Offset(inset, inset),
-                        size = arcSize,
-                        style = stroke
-                    )
+                GlassIconButton(
+                    contentDescription = stringResource(R.string.switch_camera),
+                    hazeState = hazeState,
+                    enabled = !uiState.isCapturing,
+                    onClick = onSwitchCamera
+                ) {
+                    Canvas(modifier = Modifier.size(22.dp)) {
+                        val stroke = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round)
+                        val inset = 2.dp.toPx()
+                        val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
+                        drawArc(
+                            color = Color.White,
+                            startAngle = 35f,
+                            sweepAngle = 115f,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = stroke
+                        )
+                        drawArc(
+                            color = Color.White,
+                            startAngle = 215f,
+                            sweepAngle = 115f,
+                            useCenter = false,
+                            topLeft = Offset(inset, inset),
+                            size = arcSize,
+                            style = stroke
+                        )
+                    }
                 }
             }
         }
@@ -1136,30 +1252,28 @@ private fun BottomControlsBar(
 }
 
 @Composable
-private fun OverlayPillButton(
+private fun CapsuleTabSegment(
     text: String,
-    contentDescription: String,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    enabled: Boolean = true,
-    textColor: Color = Color.White
+    selected: Boolean,
+    onClick: () -> Unit
 ) {
-    TextButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = modifier
-            .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-            .background(
-                color = Color.Black.copy(alpha = 0.65f),
-                shape = RoundedCornerShape(24.dp)
-            )
-            .semantics { this.contentDescription = contentDescription }
+    Box(
+        modifier = Modifier
+            .fillMaxHeight()
+            .padding(vertical = 4.dp)
+            .defaultMinSize(minWidth = 56.dp)
+            .clip(CircleShape)
+            .background(if (selected) GlassAccent else Color.Transparent)
+            .semantics { this.selected = selected }
+            .clickable(role = Role.Tab, onClick = onClick)
+            .padding(horizontal = 14.dp),
+        contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = textColor,
+            color = if (selected) GlassOnAccent else Color.White,
             fontSize = 13.sp,
-            modifier = Modifier.padding(horizontal = 6.dp)
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
         )
     }
 }
