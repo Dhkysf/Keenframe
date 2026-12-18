@@ -151,6 +151,7 @@ class CameraBinder {
 
     fun takePhoto(
         context: Context,
+        mirrorHorizontal: Boolean = false,
         onSaved: (Uri?) -> Unit,
         onError: (Int) -> Unit
     ) {
@@ -166,11 +167,16 @@ class CameraBinder {
                 put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/Keenframe")
             }
         }
+        val metadata = ImageCapture.Metadata().apply {
+            isReversedHorizontal = mirrorHorizontal
+        }
         val outputOptions = ImageCapture.OutputFileOptions.Builder(
             context.contentResolver,
             MediaStore.Images.Media.EXTERNAL_CONTENT_URI,
             values
-        ).build()
+        )
+            .setMetadata(metadata)
+            .build()
 
         val startMs = SystemClock.elapsedRealtime()
         capture.takePicture(

@@ -34,6 +34,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -58,9 +62,11 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -78,7 +84,7 @@ import java.util.Locale
 @Composable
 fun CameraPreviewScreen(
     viewModel: CameraViewModel,
-    onOpenReport: () -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -94,7 +100,8 @@ fun CameraPreviewScreen(
 
     val triggerCapture = remember(binder, viewModel, context) {
         {
-            if (!uiState.isCapturing) {
+            val state = viewModel.uiState.value
+            if (!state.isCapturing) {
                 viewModel.onCaptureStarted()
                 scope.launch {
                     showShutterFlash = true
@@ -103,6 +110,7 @@ fun CameraPreviewScreen(
                 }
                 binder.takePhoto(
                     context = context,
+                    mirrorHorizontal = !state.isBackCamera && state.mirrorFrontCamera,
                     onSaved = { uri ->
                         scope.launch {
                             val thumb = uri?.let { decodeThumbnail(context, it) }
@@ -125,7 +133,13 @@ fun CameraPreviewScreen(
         }
     }
 
-    LaunchedEffect(lifecycleOwner, uiState.isBackCamera, uiState.aspectRatio) {
+    LaunchedEffect(
+        lifecycleOwner,
+        uiState.isBackCamera,
+        uiState.aspectRatio,
+        uiState.isSettingsLoaded
+    ) {
+        if (!uiState.isSettingsLoaded) return@LaunchedEffect
         surfaceRequest = null
         try {
             val info = binder.bind(
@@ -261,8 +275,8 @@ fun CameraPreviewScreen(
         TopControlsBar(
             uiState = uiState,
             onCycleFlash = viewModel::cycleFlash,
-            onCycleAspectRatio = viewModel::cycleAspectRatio,
-            onOpenReport = onOpenReport,
+            onSelectAspectRatio = viewModel::setAspectRatio,
+            onOpenSettings = onOpenSettings,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .fillMaxWidth()
@@ -314,10 +328,12 @@ fun CameraPreviewScreen(
 private fun TopControlsBar(
     uiState: CameraUiState,
     onCycleFlash: () -> Unit,
-    onCycleAspectRatio: () -> Unit,
-    onOpenReport: () -> Unit,
+    onSelectAspectRatio: (CameraAspectRatio) -> Unit,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    var aspectMenuExpanded by remember { mutableStateOf(false) }
+
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.SpaceBetween,
@@ -339,19 +355,57 @@ private fun TopControlsBar(
             Spacer(modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp))
         }
 
-        val ratioCd = stringResource(R.string.aspect_ratio_cd, uiState.aspectRatio.label)
-        OverlayPillButton(
-            text = uiState.aspectRatio.label,
-            contentDescription = ratioCd,
-            enabled = !uiState.isCapturing,
-            onClick = onCycleAspectRatio
-        )
+        Box {
+            val ratioCd = stringResource(R.string.aspect_ratio_cd, uiState.aspectRatio.label)
+            OverlayPillButton(
+                text = uiState.aspectRatio.label,
+                contentDescription = ratioCd,
+                enabled = !uiState.isCapturing,
+                onClick = { aspectMenuExpanded = true }
+            )
+            DropdownMenu(
+                expanded = aspectMenuExpanded,
+                onDismissRequest = { aspectMenuExpanded = false }
+            ) {
+                CameraAspectRatio.entries.forEach { ratio ->
+                    val isSelected = ratio == uiState.aspectRatio
+                    DropdownMenuItem(
+                        text = { Text(text = ratio.label) },
+                        trailingIcon = if (isSelected) {
+                            {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_check),
+                                    contentDescription = null
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            aspectMenuExpanded = false
+                            onSelectAspectRatio(ratio)
+                        },
+                        modifier = Modifier.semantics { selected = isSelected }
+                    )
+                }
+            }
+        }
 
-        OverlayPillButton(
-            text = stringResource(R.string.camera_report),
-            contentDescription = stringResource(R.string.camera_report),
-            onClick = onOpenReport
-        )
+        IconButton(
+            onClick = onOpenSettings,
+            modifier = Modifier
+                .size(48.dp)
+                .background(
+                    color = Color.Black.copy(alpha = 0.65f),
+                    shape = CircleShape
+                )
+        ) {
+            Icon(
+                painter = painterResource(R.drawable.ic_settings),
+                contentDescription = stringResource(R.string.settings),
+                tint = Color.White
+            )
+        }
     }
 }
 

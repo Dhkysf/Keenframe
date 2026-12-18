@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -47,11 +48,23 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.camera.CameraPreviewScreen
 import io.github.dhkysf.keenframe.camera.CameraViewModel
 import io.github.dhkysf.keenframe.diagnostics.CameraReportScreen
+import io.github.dhkysf.keenframe.settings.SettingsRepository
+import io.github.dhkysf.keenframe.settings.SettingsScreen
 import io.github.dhkysf.keenframe.ui.theme.KeenframeTheme
 
+private enum class AppScreen {
+    CAMERA,
+    SETTINGS,
+    CAMERA_REPORT
+}
+
 class MainActivity : ComponentActivity() {
+    private val settingsRepository: SettingsRepository by lazy {
+        SettingsRepository(applicationContext)
+    }
+
     private val cameraViewModel: CameraViewModel by lazy {
-        ViewModelProvider(this)[CameraViewModel::class.java]
+        ViewModelProvider(this, CameraViewModel.factory(settingsRepository))[CameraViewModel::class.java]
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -79,7 +92,8 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
                 PackageManager.PERMISSION_GRANTED
         )
     }
-    var showReport by rememberSaveable { mutableStateOf(false) }
+    var screen by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
+    val uiState by cameraViewModel.uiState.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -106,8 +120,12 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
         onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
-    BackHandler(enabled = hasPermission && showReport) {
-        showReport = false
+    BackHandler(enabled = hasPermission && screen != AppScreen.CAMERA) {
+        screen = when (screen) {
+            AppScreen.CAMERA_REPORT -> AppScreen.SETTINGS
+            AppScreen.SETTINGS -> AppScreen.CAMERA
+            AppScreen.CAMERA -> AppScreen.CAMERA
+        }
     }
 
     when {
@@ -120,10 +138,18 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
                 context.startActivity(intent)
             }
         )
-        showReport -> CameraReportScreen(onBack = { showReport = false })
+        screen == AppScreen.CAMERA_REPORT -> CameraReportScreen(
+            onBack = { screen = AppScreen.SETTINGS }
+        )
+        screen == AppScreen.SETTINGS -> SettingsScreen(
+            mirrorFrontCamera = uiState.mirrorFrontCamera,
+            onMirrorFrontCameraChange = cameraViewModel::setMirrorFrontCamera,
+            onOpenCameraReport = { screen = AppScreen.CAMERA_REPORT },
+            onBack = { screen = AppScreen.CAMERA }
+        )
         else -> CameraPreviewScreen(
             viewModel = cameraViewModel,
-            onOpenReport = { showReport = true }
+            onOpenSettings = { screen = AppScreen.SETTINGS }
         )
     }
 }
