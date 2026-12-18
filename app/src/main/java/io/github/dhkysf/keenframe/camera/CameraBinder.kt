@@ -18,6 +18,7 @@ import android.view.Surface
 import androidx.camera.camera2.interop.cameraId
 import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
@@ -36,10 +37,17 @@ import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 
 data class BoundCameraInfo(
     val hasFlashUnit: Boolean,
-    val supportsAutoFocus: Boolean
+    val supportsAutoFocus: Boolean,
+    val evStep: Double,
+    val evMin: Double,
+    val evMax: Double,
+    val evIndexMin: Int,
+    val evIndexMax: Int
 )
 
 class CameraBinder {
@@ -47,6 +55,8 @@ class CameraBinder {
     private var provider: ProcessCameraProvider? = null
     private var camera: Camera? = null
     private var imageCapture: ImageCapture? = null
+    private var imageAnalysis: ImageAnalysis? = null
+    private var analysisExecutor: ExecutorService? = null
     private var targetRotation: Int = Surface.ROTATION_0
 
     suspend fun bind(
@@ -55,6 +65,7 @@ class CameraBinder {
         isBackCamera: Boolean,
         aspectRatio: CameraAspectRatio,
         flashOption: FlashOption,
+        analyzer: ImageAnalysis.Analyzer? = null,
         onSurfaceRequest: (SurfaceRequest) -> Unit
     ): BoundCameraInfo {
         val activeProvider = provider ?: ProcessCameraProvider.awaitInstance(context.applicationContext)
@@ -84,6 +95,29 @@ class CameraBinder {
             .setFlashMode(if (isBackCamera) flashOption.toCameraXFlashMode() else ImageCapture.FLASH_MODE_OFF)
             .build()
 
+        val analysisSelector = ResolutionSelector.Builder()
+            .setAspectRatioStrategy(aspectStrategy)
+            .setResolutionStrategy(
+                ResolutionStrategy(
+                    Size(640, 480),
+                    ResolutionStrategy.FALLBACK_RULE_CLOSEST_HIGHER_THEN_LOWER
+                )
+            )
+            .build()
+
+        val analysis = ImageAnalysis.Builder()
+            .setOutputImageFormat(ImageAnalysis.OUTPUT_IMAGE_FORMAT_YUV_420_888)
+            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+            .setResolutionSelector(analysisSelector)
+            .build()
+
+        if (analyzer != null) {
+            val executor = analysisExecutor ?: Executors.newSingleThreadExecutor().also {
+                analysisExecutor = it
+            }
+            analysis.setAnalyzer(executor, analyzer)
+        }
+
         val viewPort = ViewPort.Builder(
             Rational(aspectRatio.viewPortWidth, aspectRatio.viewPortHeight),
             Surface.ROTATION_0
@@ -94,6 +128,7 @@ class CameraBinder {
         val useCaseGroup = UseCaseGroup.Builder()
             .addUseCase(preview)
             .addUseCase(capture)
+            .addUseCase(analysis)
             .setViewPort(viewPort)
             .build()
 
@@ -107,22 +142,40 @@ class CameraBinder {
         val boundCamera = activeProvider.bindToLifecycle(lifecycleOwner, selector, useCaseGroup)
         camera = boundCamera
         imageCapture = capture
+        imageAnalysis = analysis
 
         val hasFlash = boundCamera.cameraInfo.hasFlashUnit()
         val supportsAfAuto = hasAutoFocusMode(context, boundCamera.cameraInfo.cameraId)
         setFlashMode(flashOption, enabled = isBackCamera && hasFlash)
+
+        val expState = boundCamera.cameraInfo.exposureState
+        val stepRational = expState.exposureCompensationStep
+        val evSupported = expState.isExposureCompensationSupported && stepRational.denominator != 0
+        val evStep = if (evSupported) {
+            stepRational.numerator.toDouble() / stepRational.denominator.toDouble()
+        } else {
+            0.0
+        }
+        val evIndexMin = if (evSupported) expState.exposureCompensationRange.lower else 0
+        val evIndexMax = if (evSupported) expState.exposureCompensationRange.upper else 0
 
         Log.i(
             "Keenframe",
             "Bound lens=${if (isBackCamera) "BACK" else "FRONT"} ratio=${aspectRatio.label} " +
                 "preview=${preview.resolutionInfo?.resolution} " +
                 "capture=${capture.resolutionInfo?.resolution} " +
+                "analysis=${analysis.resolutionInfo?.resolution} " +
                 "crop=${capture.resolutionInfo?.cropRect}"
         )
 
         return BoundCameraInfo(
             hasFlashUnit = hasFlash,
-            supportsAutoFocus = supportsAfAuto
+            supportsAutoFocus = supportsAfAuto,
+            evStep = evStep,
+            evMin = evIndexMin * evStep,
+            evMax = evIndexMax * evStep,
+            evIndexMin = evIndexMin,
+            evIndexMax = evIndexMax
         )
     }
 
@@ -143,10 +196,26 @@ class CameraBinder {
         imageCapture?.targetRotation = surfaceRotation
     }
 
+    fun setExposureCompensationIndex(index: Int) {
+        val activeCamera = camera ?: return
+        val expState = activeCamera.cameraInfo.exposureState
+        if (!expState.isExposureCompensationSupported) return
+        val range = expState.exposureCompensationRange
+        activeCamera.cameraControl.setExposureCompensationIndex(index.coerceIn(range.lower, range.upper))
+    }
+
     fun unbind() {
+        imageAnalysis?.clearAnalyzer()
+        imageAnalysis = null
         provider?.unbindAll()
         camera = null
         imageCapture = null
+    }
+
+    fun shutdown() {
+        unbind()
+        analysisExecutor?.shutdown()
+        analysisExecutor = null
     }
 
     fun takePhoto(
