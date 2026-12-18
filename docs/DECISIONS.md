@@ -66,7 +66,7 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Front (1):** LEVEL_3, MANUAL_SENSOR reported; ISO 50–3200; exposure 88 µs–3.17 s; EV −24..24 step 1/6; AF OFF only (fixed focus); no flash.
 - **Displayed FOV (portrait 3:4, from displayedFov):** back H 54.13° × V 68.53°; front H 52.70° × V 66.88°. The pinned target fixtures use 53.0° × 67.3° as an input; that stays valid because FOV is a parameter. The app uses the real values per camera.
 - **Decisions:**
-  1. Manual ISO/shutter (P05) is allowed on both cameras because both report MANUAL_SENSOR. P05 must still prove it on the phone by reading SENSOR_SENSITIVITY/SENSOR_EXPOSURE_TIME back from capture results, because a reported capability does not guarantee the vendor HAL applies it.
+  1. Manual ISO/shutter (P05) is allowed on both cameras because both report MANUAL_SENSOR. Verified on the phone in P05 (no "didn't apply" warnings).
   2. Shutter UI range: 1/8000 s–1 s on the back camera (clamped to the reported range); ISO 50–3200.
   3. Scene presets: action 1/500 s and night 1/15 s both fit the range; ISO clamp 50–3200.
   4. Tap-to-focus and focus ring only when AF AUTO is available (back yes, front no). Flash UI only when a flash unit exists (back yes, front no).

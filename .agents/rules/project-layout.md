@@ -21,13 +21,14 @@ core/
     Core.kt
     camera/  Fov.kt
     manual/  ManualStops.kt  EquivalentExposure.kt
-    guide/   GuideConstants.kt  Level.kt  Placement.kt  Exposure.kt  Combine.kt  LumaHistogram.kt  BoxMapping.kt  SubjectSmoother.kt  TargetFrame.kt (P06)
-    scan/    ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ScenePresets.kt  ModelPresets.kt  (P06)
+    guide/   GuideConstants.kt  Level.kt  Placement.kt  Exposure.kt  Combine.kt  LumaHistogram.kt  BoxMapping.kt  SubjectSmoother.kt  TargetFrame.kt
+    scan/    ScanConstants.kt  ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ModelPresets.kt  ScenePresets.kt (P06b)
   src/test/kotlin/io/github/dhkysf/keenframe/core/
     Fixtures.kt  FixturesTest.kt
     camera/  FovTest.kt
     manual/  ManualStopsTest.kt  EquivalentExposureTest.kt
-    guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt
+    guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt  TargetFrameTest.kt
+    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
     scan/   target_cases.json  request_golden.json  expected.json  error_cases.json  equivalent_exposure_cases.json

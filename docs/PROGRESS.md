@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P05 Manual mode done (code).
-- **Next:** P06 Scan core.
+- **Phase:** P06 Scan core done.
+- **Next:** P06b Scan live.
 
 ## Done
 
@@ -23,8 +23,8 @@
 - [x] P04 Guide engine (core)
 - [x] P04b Live guide (app), part 1 of 2 (owner confirmed; haptics are silent when the phone is in silent mode: Android/HyperOS system behaviour, kept on purpose)
 - [x] P04c Subject guide (ML Kit) (owner confirmed)
-- [x] P05 Manual mode (code)
-- [ ] P06 Scan core
+- [x] P05 Manual mode (owner confirmed)
+- [x] P06 Scan core
 - [ ] P06b Scan live
 - [ ] P06c Guide to frame
 - [ ] P07 Polish
@@ -34,11 +34,15 @@
 
 ## Open manual checks (owner)
 
-- P05 checklist
+- None.
 
 ## Known issues
 
 - None yet.
+
+### UI polish wishlist (owner)
+
+- Owner has layout changes in mind; collect them before P07.
 
 ## Backlog (not in v0.1)
 
