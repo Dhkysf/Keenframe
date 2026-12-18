@@ -19,4 +19,5 @@ To run the pure-Kotlin `:core` unit tests:
 ## More
 
 - Product scope and design goals: [PRD.md](PRD.md)
+- Privacy policy: [PRIVACY.md](PRIVACY.md)
 - Licence: [MIT](LICENSE)

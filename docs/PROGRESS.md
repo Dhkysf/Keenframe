@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P07 Glass UI redesign (code done).
-- **Next:** P07b Polish.
+- **Phase:** P07b Polish (code done).
+- **Next:** P08 Audit.
 
 ## Done
 
@@ -30,15 +30,15 @@
 - [x] P06c2 "Your frame" = subject, not crop (owner confirmed: small zoom, cup on a thirds point with the desk visible, Center works)
 - [x] P06d Scan providers (core) (reviewed)
 - [x] P06e Scan providers (app) + scene presets Apply (owner confirmed on POCO: OpenRouter Test key and Scan with Fast and Better, Apply incl. scene presets, provider-named errors, Gemini key and model kept)
-- [x] P07 Glass UI redesign (code)
-- [ ] P07b Polish
+- [x] P07 Glass UI redesign (owner confirmed: aligned controls, glass blur, snackbar placement, manual panel, smooth with blur on and off)
+- [x] P07b Polish (code)
 - [ ] P08 Audit + fixes
 - [ ] P09 README + screenshots
 - [ ] P10 Release v0.1.0
 
 ## Open manual checks (owner)
 
-- P07 checklist (glass blur, bottom alignment, top ScanTipCard, snackbar above controls, smoothness ON vs OFF)
+- P07b checklist
 - P06b Scan UI (needs a working provider key)
 - Scan eval (PLAN §7.3)
 

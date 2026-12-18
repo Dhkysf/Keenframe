@@ -78,7 +78,7 @@ Settings ─► DataStore + Keystore (key)            Diagnostics ─► Camera2
 | P06b | Scan live | key settings (Keystore), Test key, Scan call, tip card, static target overlay, all error messages | High | owner checklist + Scan eval |
 | P06c | Guide to frame | gyro tracking, guide-to-target hints, ready on target, target expiry, draw-your-frame (F6), scene presets "Apply" | High | owner checklist |
 | P07 | Glass UI redesign | smoked-glass tokens (`Glass.kt`), Haze 1.7.2 backdrop blur + Settings toggle, aligned 3-column bottom controls, unified Auto\|Manual\|Scan capsule, top `ScanTipCard`, glass `SnackbarHost` | Medium | owner checklist |
-| P07b | Polish | onboarding (F8), Indonesian complete, accessibility (F9), adaptive icon, `PRIVACY.md` | Medium | owner checklist |
+| P07b | Polish | layout fixes (viewfinder under top bar, adaptive tip card, contrast), onboarding (F8), Indonesian complete, accessibility (F9), adaptive icon, `PRIVACY.md` | Medium | owner checklist |
 | P08 | Audit | `@audit-rubric` read-only → Adaya writes fix prompts P08a… | High | Adaya |
 | P09 | README + screenshots | real phone screenshots, install guide, key guide, privacy summary | Medium | Adaya |
 | P10 | Release v0.1.0 | `@release-checklist` | Medium | owner + Adaya (APK hash) |
