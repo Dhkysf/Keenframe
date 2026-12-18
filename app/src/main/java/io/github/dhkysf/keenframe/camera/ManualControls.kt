@@ -24,6 +24,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -130,6 +131,7 @@ fun ManualPanel(
                         fontWeight = FontWeight.Medium
                     )
                     if (stops.size > 1) {
+                        val isoSliderCd = stringResource(R.string.manual_iso_slider_cd)
                         Slider(
                             value = idx.toFloat(),
                             onValueChange = { raw ->
@@ -139,7 +141,8 @@ fun ManualPanel(
                                 }
                             },
                             valueRange = 0f..stops.lastIndex.toFloat(),
-                            steps = stops.size - 2
+                            steps = stops.size - 2,
+                            modifier = Modifier.semantics { contentDescription = isoSliderCd }
                         )
                     }
                     Text(
@@ -161,6 +164,7 @@ fun ManualPanel(
                         fontWeight = FontWeight.Medium
                     )
                     if (stops.size > 1) {
+                        val shutterSliderCd = stringResource(R.string.manual_shutter_slider_cd)
                         Slider(
                             value = idx.toFloat(),
                             onValueChange = { raw ->
@@ -170,7 +174,8 @@ fun ManualPanel(
                                 }
                             },
                             valueRange = 0f..stops.lastIndex.toFloat(),
-                            steps = stops.size - 2
+                            steps = stops.size - 2,
+                            modifier = Modifier.semantics { contentDescription = shutterSliderCd }
                         )
                     }
                     Text(

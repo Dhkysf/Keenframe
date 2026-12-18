@@ -39,8 +39,10 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -310,6 +312,8 @@ fun GuideOverlay(
 
         var shownChip by remember { mutableStateOf<ChipContent?>(null) }
         var lastChangeMs by remember { mutableLongStateOf(0L) }
+        val announcementLimiter = remember { HintAnnouncementLimiter() }
+        var announcedChipText by remember { mutableStateOf<String?>(null) }
 
         LaunchedEffect(desiredChip) {
             if (desiredChip == shownChip) return@LaunchedEffect
@@ -320,6 +324,35 @@ fun GuideOverlay(
             }
             shownChip = desiredChip
             lastChangeMs = SystemClock.elapsedRealtime()
+        }
+
+        val currentChipText = if (targetLostSource == null) {
+            when (val chip = shownChip) {
+                is ChipContent.ReadyChip -> stringResource(R.string.hint_ready)
+                is ChipContent.HintChip -> hintText(chip.hint, chip.ev, chip.zoomTarget, chip.isTargetHint)
+                null -> null
+            }
+        } else {
+            null
+        }
+
+        LaunchedEffect(currentChipText) {
+            val immediate = announcementLimiter.nextAnnouncement(
+                currentChipText,
+                SystemClock.elapsedRealtime()
+            )
+            if (immediate != null) {
+                announcedChipText = immediate
+            } else if (!currentChipText.isNullOrBlank()) {
+                val wait = announcementLimiter.remainingDelayMs(SystemClock.elapsedRealtime())
+                if (wait > 0L) {
+                    delay(wait)
+                    announcementLimiter.nextAnnouncement(
+                        currentChipText,
+                        SystemClock.elapsedRealtime()
+                    )?.let { announcedChipText = it }
+                }
+            }
         }
 
         val topAreaModifier = if (aspectRatio == CameraAspectRatio.RATIO_9_16) {
@@ -361,6 +394,10 @@ fun GuideOverlay(
                     GlassChip(
                         text = chipText,
                         hazeState = hazeState,
+                        modifier = Modifier.semantics {
+                            liveRegion = LiveRegionMode.Polite
+                            announcedChipText?.let { contentDescription = it }
+                        },
                         onClick = when {
                             isEvAction -> ({ onApplyEv(evValue!!) })
                             isZoomAction -> ({ onApplyZoom(zoomTarget!!) })
