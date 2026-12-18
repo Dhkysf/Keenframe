@@ -29,7 +29,8 @@ import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.camera.FlashOption
 import io.github.dhkysf.keenframe.core.scan.ScanOutcome
 import io.github.dhkysf.keenframe.core.scan.ScanProvider
-import io.github.dhkysf.keenframe.guide.formatEv
+import io.github.dhkysf.keenframe.core.util.formatEv
+import io.github.dhkysf.keenframe.core.util.formatScanTitle
 import io.github.dhkysf.keenframe.ui.glass.GlassAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassCardShape
 import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
@@ -41,11 +42,6 @@ enum class ScanTipCardMode {
     BELOW,
     COMPACT
 }
-
-internal fun formatScanTitle(subject: String, fallback: String): String =
-    subject.ifBlank { fallback }.replaceFirstChar { ch ->
-        if (ch.isLowerCase()) ch.titlecase(Locale.getDefault()) else ch.toString()
-    }
 
 @Composable
 fun ScanTipCard(
@@ -76,7 +72,11 @@ fun ScanTipCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = formatScanTitle(result.subject, stringResource(R.string.scan_card_fallback_title)),
+                text = formatScanTitle(
+                    result.subject,
+                    stringResource(R.string.scan_card_fallback_title),
+                    androidx.compose.ui.text.intl.Locale.current.platformLocale
+                ),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
                 maxLines = if (expanded) 2 else 1,
@@ -218,7 +218,10 @@ private fun ScanApplyRow(
     ) {
         if (showEvSuggestion && result.ev != 0.0) {
             Text(
-                text = stringResource(R.string.scan_ev_suggestion, formatEv(result.ev)),
+                text = stringResource(
+                    R.string.scan_ev_suggestion,
+                    formatEv(result.ev, androidx.compose.ui.text.intl.Locale.current.platformLocale)
+                ),
                 style = MaterialTheme.typography.bodySmall,
                 color = Color.White
             )

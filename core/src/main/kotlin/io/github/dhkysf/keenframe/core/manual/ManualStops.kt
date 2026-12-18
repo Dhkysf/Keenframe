@@ -1,5 +1,6 @@
 package io.github.dhkysf.keenframe.core.manual
 
+import io.github.dhkysf.keenframe.core.guide.roundHalfAwayFromZero
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.ln
@@ -39,6 +40,11 @@ fun formatShutter(ns: Long): String = when {
     ns < ONE_SECOND_NS -> "1/${(1e9 / ns).roundToLong()}"
     ns == ONE_SECOND_NS -> "1s"
     else -> String.format(Locale.ROOT, "%.1fs", ns / 1e9)
+}
+
+fun evToIndex(ev: Double, evStep: Double, indexMin: Int, indexMax: Int): Int {
+    if (evStep <= 0.0) return 0
+    return roundHalfAwayFromZero(ev / evStep).toInt().coerceIn(indexMin, indexMax)
 }
 
 fun isManualApplied(

@@ -16,6 +16,7 @@ import io.github.dhkysf.keenframe.core.camera.displayedFov
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
+import io.github.dhkysf.keenframe.core.util.formatExposureNs
 import java.util.Locale
 
 suspend fun buildCameraReport(context: Context): String {
@@ -253,17 +254,6 @@ private suspend fun appendCameraXSection(sb: StringBuilder, context: Context) {
         } catch (e: Exception) {
             sb.appendLine("error: ${e.javaClass.simpleName}")
         }
-    }
-}
-
-private fun formatExposureNs(ns: Long): String {
-    if (ns <= 0L) return "0 s"
-    val sec = ns / 1_000_000_000.0
-    return if (sec < 1.0) {
-        val denom = 1_000_000_000.0 / ns
-        String.format(Locale.US, "1/%.0f s", denom)
-    } else {
-        String.format(Locale.US, "%.2f s", sec)
     }
 }
 

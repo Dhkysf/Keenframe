@@ -43,9 +43,24 @@ class ManualStopsTest {
 
     @Test
     fun formatShutterFormatsAllRanges() {
+        assertEquals("1/500", formatShutter(2_000_000L))
         assertEquals("1/125", formatShutter(8_000_000L))
+        assertEquals("1/15", formatShutter(66_666_667L))
         assertEquals("1s", formatShutter(1_000_000_000L))
         assertEquals("2.5s", formatShutter(2_500_000_000L))
+    }
+
+    @Test
+    fun evToIndexRoundsHalfAwayFromZeroClampsAndGuardsStep() {
+        assertEquals(1, evToIndex(0.5, 1.0, -4, 4))
+        assertEquals(-1, evToIndex(-0.5, 1.0, -4, 4))
+        assertEquals(4, evToIndex(0.7, 1.0 / 6.0, -24, 24))
+        assertEquals(-4, evToIndex(-0.7, 1.0 / 6.0, -24, 24))
+        assertEquals(0, evToIndex(0.0, 1.0 / 6.0, -24, 24))
+        assertEquals(24, evToIndex(10.0, 1.0 / 6.0, -24, 24))
+        assertEquals(-24, evToIndex(-10.0, 1.0 / 6.0, -24, 24))
+        assertEquals(0, evToIndex(1.0, 0.0, -24, 24))
+        assertEquals(0, evToIndex(1.0, -0.5, -24, 24))
     }
 
     @Test

@@ -5,6 +5,7 @@ import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.util.Log
 import android.view.HapticFeedbackConstants
@@ -106,6 +107,7 @@ import dev.chrisbanes.haze.rememberHazeState
 import io.github.dhkysf.keenframe.R
 import io.github.dhkysf.keenframe.core.guide.Box as GuideBox
 import io.github.dhkysf.keenframe.core.guide.TARGET_MIN_BOX
+import io.github.dhkysf.keenframe.core.manual.evToIndex
 import io.github.dhkysf.keenframe.core.manual.formatShutter
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.core.scan.SCENE_PRESET_EV_DELTA_WARN
@@ -116,11 +118,12 @@ import io.github.dhkysf.keenframe.guide.GuideConfig
 import io.github.dhkysf.keenframe.guide.GuideOverlay
 import io.github.dhkysf.keenframe.guide.GyroSensor
 import io.github.dhkysf.keenframe.guide.TargetSource
-import io.github.dhkysf.keenframe.guide.formatEv
+import io.github.dhkysf.keenframe.core.util.formatEv
+import io.github.dhkysf.keenframe.core.util.formatScanTitle
+import io.github.dhkysf.keenframe.core.util.formatZoom
 import io.github.dhkysf.keenframe.scan.ScanTipCard
 import io.github.dhkysf.keenframe.scan.ScanTipCardMode
 import io.github.dhkysf.keenframe.scan.ScanViewModel
-import io.github.dhkysf.keenframe.scan.formatScanTitle
 import io.github.dhkysf.keenframe.scan.scanErrorMessage
 import io.github.dhkysf.keenframe.scan.scanPrivacyNotice
 import io.github.dhkysf.keenframe.ui.glass.GlassAccent
@@ -456,7 +459,7 @@ fun CameraPreviewScreen(
                     "QUOTA" -> {
                         val intent = Intent(
                             Intent.ACTION_VIEW,
-                            Uri.parse(scanError.provider.consoleUrl)
+                            scanError.provider.consoleUrl.toUri()
                         )
                         try {
                             context.startActivity(intent)
@@ -664,8 +667,7 @@ fun CameraPreviewScreen(
                 hazeState = activeHazeState,
                 onApplyEv = { ev ->
                     if (uiState.evStep > 0.0) {
-                        val index = (ev / uiState.evStep).roundToInt()
-                            .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
+                        val index = evToIndex(ev, uiState.evStep, uiState.evIndexMin, uiState.evIndexMax)
                         binder.setExposureCompensationIndex(index)
                         viewModel.setEvIndex(index)
                     }
@@ -790,8 +792,12 @@ fun CameraPreviewScreen(
                         if (enteredManual) {
                             binder.setExposureCompensationIndex(0)
                         } else if (showEv && scanResult.ev != 0.0) {
-                            val index = (scanResult.ev / uiState.evStep).roundToInt()
-                                .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
+                            val index = evToIndex(
+                                scanResult.ev,
+                                uiState.evStep,
+                                uiState.evIndexMin,
+                                uiState.evIndexMax
+                            )
                             binder.setExposureCompensationIndex(index)
                             viewModel.setEvIndex(index)
                         }
@@ -888,7 +894,11 @@ fun CameraPreviewScreen(
         val scanAnnouncement = if (scanResult != null) {
             stringResource(
                 R.string.scan_ready_announcement,
-                formatScanTitle(scanResult.subject, fallbackScanTitle)
+                formatScanTitle(
+                    scanResult.subject,
+                    fallbackScanTitle,
+                    androidx.compose.ui.text.intl.Locale.current.platformLocale
+                )
             )
         } else {
             ""
@@ -1124,7 +1134,10 @@ private fun BottomControlsBar(
                         }
                     }
                 } else if (uiState.evIndex != 0 && uiState.evStep > 0.0) {
-                    val evFormatted = formatEv(uiState.evIndex * uiState.evStep)
+                    val evFormatted = formatEv(
+                        uiState.evIndex * uiState.evStep,
+                        androidx.compose.ui.text.intl.Locale.current.platformLocale
+                    )
                     GlassChip(
                         text = stringResource(R.string.ev_badge_label, evFormatted),
                         hazeState = hazeState,
@@ -1138,7 +1151,7 @@ private fun BottomControlsBar(
                 modifier = Modifier.weight(1f),
                 contentAlignment = Alignment.Center
             ) {
-                val zoomLabel = String.format(Locale.ROOT, "%.1f×", uiState.zoomRatio)
+                val zoomLabel = "${formatZoom(uiState.zoomRatio.toDouble(), Locale.ROOT)}×"
                 val zoomCd = stringResource(R.string.zoom_reset_cd, zoomLabel)
                 GlassChip(
                     text = zoomLabel,

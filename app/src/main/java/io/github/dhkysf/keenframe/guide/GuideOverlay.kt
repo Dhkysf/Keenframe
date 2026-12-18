@@ -59,6 +59,8 @@ import io.github.dhkysf.keenframe.ui.glass.GlassChip
 import io.github.dhkysf.keenframe.ui.glass.GlassSecondaryText
 import kotlinx.coroutines.delay
 import java.util.Locale
+import io.github.dhkysf.keenframe.core.util.formatEv
+import io.github.dhkysf.keenframe.core.util.formatZoom
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.cos
@@ -478,23 +480,27 @@ private fun hintText(
     }
     Hint.STEP_BACK -> stringResource(R.string.hint_step_back)
     Hint.ZOOM_IN -> if (zoomTarget != null) {
-        stringResource(R.string.hint_zoom_in_to, formatZoom(zoomTarget))
+        stringResource(
+            R.string.hint_zoom_in_to,
+            formatZoom(zoomTarget, androidx.compose.ui.text.intl.Locale.current.platformLocale)
+        )
     } else {
         stringResource(R.string.hint_zoom_in)
     }
     Hint.ZOOM_OUT -> if (zoomTarget != null) {
-        stringResource(R.string.hint_zoom_out_to, formatZoom(zoomTarget))
+        stringResource(
+            R.string.hint_zoom_out_to,
+            formatZoom(zoomTarget, androidx.compose.ui.text.intl.Locale.current.platformLocale)
+        )
     } else {
         stringResource(R.string.hint_zoom_out)
     }
-    Hint.EV_UP -> stringResource(R.string.hint_ev_up, formatEv(ev ?: 0.0))
-    Hint.EV_DOWN -> stringResource(R.string.hint_ev_down, formatEv(ev ?: 0.0))
-}
-
-internal fun formatZoom(zoom: Double): String =
-    String.format(Locale.getDefault(), "%.1f", zoom)
-
-internal fun formatEv(ev: Double): String {
-    val sign = if (ev >= 0.0) "+" else "\u2212"
-    return sign + String.format(Locale.getDefault(), "%.1f", abs(ev))
+    Hint.EV_UP -> stringResource(
+        R.string.hint_ev_up,
+        formatEv(ev ?: 0.0, androidx.compose.ui.text.intl.Locale.current.platformLocale)
+    )
+    Hint.EV_DOWN -> stringResource(
+        R.string.hint_ev_down,
+        formatEv(ev ?: 0.0, androidx.compose.ui.text.intl.Locale.current.platformLocale)
+    )
 }
