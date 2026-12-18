@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P09 README and screenshots (done).
-- **Next:** P10 Release v0.1.0.
+- **Phase:** P10 Release v0.1.0 (in progress — signed release APK built, waiting for owner smoke test).
+- **Next:** Owner smoke test on POCO F4 GT, then tag v0.1.0 and publish GitHub Release.
 
 ## Done
 
@@ -13,6 +13,7 @@
 - Guide and Scan specs written with pinned fixtures computed by Adaya's reference implementation (`core/src/test/resources/`, `docs/PLAN.md` §7.1).
 - Agent context written: `PRD.md`, `AGENTS.md`, `docs/`, `.agents/rules/`, `.agents/skills/`.
 - Audit P08: 22 findings; fixed in P08a/P08b except RR-01 (release signing and R8, moved to P10) and A6-03 (Indonesian/TalkBack phone test, owner skipped).
+- Release v0.1.0 prep (2026-12-18): re-checked OpenRouter free vision models, OpenAI/Anthropic/Gemini model & key docs, and ML Kit terms (no preset change); configured release signing and full R8, and built signed release APK.
 
 ## Milestones
 
@@ -37,7 +38,7 @@
 - [x] P08a Audit fixes, part 1 (owner confirmed on POCO: Scan works, cancel stops fast, double tap safe, text readable on a white wall, Glass blur off/on works, hint chip keeps changing)
 - [x] P08b Audit fixes, part 2 (owner confirmed: intro privacy line fits, labels unchanged)
 - [x] P09 README + screenshots
-- [ ] P10 Release v0.1.0
+- [ ] P10 Release v0.1.0 (APK built, waiting for owner smoke test)
 
 ## Open manual checks (owner)
 

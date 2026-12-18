@@ -78,7 +78,7 @@ Requires **Android Studio** and **JDK 21** (Android Studio's bundled JBR is fine
 .\gradlew.bat :app:assembleDebug
 ```
 
-Module layout: `:core` holds pure Kotlin logic with pinned offline tests; `:app` holds the Compose UI, CameraX, sensors, and ML Kit integration.
+Module layout: `:core` holds pure Kotlin logic with pinned offline tests; `:app` holds the Compose UI, CameraX, sensors, and ML Kit integration. For signed release builds, see [docs/RELEASE.md](docs/RELEASE.md).
 
 ## Credits & licence
 
