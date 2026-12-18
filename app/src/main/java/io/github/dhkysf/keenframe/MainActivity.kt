@@ -48,6 +48,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import io.github.dhkysf.keenframe.camera.CameraPreviewScreen
 import io.github.dhkysf.keenframe.camera.CameraViewModel
 import io.github.dhkysf.keenframe.diagnostics.CameraReportScreen
+import io.github.dhkysf.keenframe.scan.ScanViewModel
+import io.github.dhkysf.keenframe.settings.ApiKeyStore
 import io.github.dhkysf.keenframe.settings.SettingsRepository
 import io.github.dhkysf.keenframe.settings.SettingsScreen
 import io.github.dhkysf.keenframe.ui.theme.KeenframeTheme
@@ -63,8 +65,16 @@ class MainActivity : ComponentActivity() {
         SettingsRepository(applicationContext)
     }
 
+    private val apiKeyStore: ApiKeyStore by lazy {
+        ApiKeyStore(applicationContext)
+    }
+
     private val cameraViewModel: CameraViewModel by lazy {
         ViewModelProvider(this, CameraViewModel.factory(settingsRepository))[CameraViewModel::class.java]
+    }
+
+    private val scanViewModel: ScanViewModel by lazy {
+        ViewModelProvider(this, ScanViewModel.factory(apiKeyStore, settingsRepository))[ScanViewModel::class.java]
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -75,14 +85,20 @@ class MainActivity : ComponentActivity() {
         )
         setContent {
             KeenframeTheme {
-                KeenframeRoot(cameraViewModel = cameraViewModel)
+                KeenframeRoot(
+                    cameraViewModel = cameraViewModel,
+                    scanViewModel = scanViewModel
+                )
             }
         }
     }
 }
 
 @Composable
-private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
+private fun KeenframeRoot(
+    cameraViewModel: CameraViewModel,
+    scanViewModel: ScanViewModel
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
@@ -94,6 +110,7 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
     }
     var screen by rememberSaveable { mutableStateOf(AppScreen.CAMERA) }
     val uiState by cameraViewModel.uiState.collectAsState()
+    val scanState by scanViewModel.uiState.collectAsState()
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -156,11 +173,25 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
             onSubjectGuideEnabledChange = cameraViewModel::setSubjectGuideEnabled,
             composition = uiState.composition,
             onCompositionChange = cameraViewModel::setComposition,
+            hasApiKey = scanState.keyMeta.hasKey,
+            apiKeyLast4 = scanState.keyMeta.last4,
+            keyCorruptedSeq = scanState.keyCorruptedSeq,
+            testKeyState = scanState.testKeyState,
+            onSaveApiKey = scanViewModel::saveApiKey,
+            onRemoveApiKey = scanViewModel::removeApiKey,
+            onTestApiKey = {
+                scanViewModel.testApiKey(uiState.scanModelChoice, uiState.scanCustomModelId)
+            },
+            scanModelChoice = uiState.scanModelChoice,
+            onScanModelChoiceChange = cameraViewModel::setScanModelChoice,
+            scanCustomModelId = uiState.scanCustomModelId,
+            onScanCustomModelIdChange = cameraViewModel::setScanCustomModelId,
             onOpenCameraReport = { screen = AppScreen.CAMERA_REPORT },
             onBack = { screen = AppScreen.CAMERA }
         )
         else -> CameraPreviewScreen(
             viewModel = cameraViewModel,
+            scanViewModel = scanViewModel,
             onOpenSettings = { screen = AppScreen.SETTINGS }
         )
     }

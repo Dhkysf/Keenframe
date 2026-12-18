@@ -10,6 +10,7 @@ import androidx.lifecycle.viewModelScope
 import io.github.dhkysf.keenframe.core.guide.Composition
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.core.manual.nearestStop
+import io.github.dhkysf.keenframe.core.scan.ModelChoice
 import io.github.dhkysf.keenframe.settings.SettingsRepository
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -76,6 +77,11 @@ data class CameraUiState(
     val evIndexMin: Int = 0,
     val evIndexMax: Int = 0,
     val evIndex: Int = 0,
+    val zoomMin: Float = 1.0f,
+    val zoomMax: Float = 1.0f,
+    val scanModelChoice: ModelChoice = ModelChoice.FAST,
+    val scanCustomModelId: String = "",
+    val scanPrivacyAccepted: Boolean = false,
     val supportsManual: Boolean = false,
     val isoStops: List<Int> = emptyList(),
     val shutterStopsNs: List<Long> = emptyList(),
@@ -121,6 +127,9 @@ class CameraViewModel(
                         hapticsEnabled = settings.hapticsEnabled,
                         subjectGuideEnabled = settings.subjectGuideEnabled,
                         composition = settings.composition,
+                        scanModelChoice = settings.scanModelChoice,
+                        scanCustomModelId = settings.scanCustomModelId,
+                        scanPrivacyAccepted = settings.scanPrivacyAccepted,
                         isSettingsLoaded = true
                     )
                 }
@@ -191,6 +200,8 @@ class CameraViewModel(
                 evIndexMin = info.evIndexMin,
                 evIndexMax = info.evIndexMax,
                 evIndex = 0,
+                zoomMin = info.zoomMin,
+                zoomMax = info.zoomMax,
                 supportsManual = info.supportsManual,
                 isoStops = info.isoStops,
                 shutterStopsNs = info.shutterStopsNs,
@@ -327,6 +338,16 @@ class CameraViewModel(
     fun setComposition(composition: Composition) {
         _uiState.update { it.copy(composition = composition) }
         viewModelScope.launch { settingsRepository.setComposition(composition) }
+    }
+
+    fun setScanModelChoice(choice: ModelChoice) {
+        _uiState.update { it.copy(scanModelChoice = choice) }
+        viewModelScope.launch { settingsRepository.setScanModelChoice(choice) }
+    }
+
+    fun setScanCustomModelId(modelId: String) {
+        _uiState.update { it.copy(scanCustomModelId = modelId) }
+        viewModelScope.launch { settingsRepository.setScanCustomModelId(modelId) }
     }
 
     fun onBindError() {

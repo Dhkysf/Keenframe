@@ -34,14 +34,17 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,6 +62,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -85,6 +89,9 @@ import io.github.dhkysf.keenframe.guide.GuideAnalyzer
 import io.github.dhkysf.keenframe.guide.GuideConfig
 import io.github.dhkysf.keenframe.guide.GuideOverlay
 import io.github.dhkysf.keenframe.guide.formatEv
+import io.github.dhkysf.keenframe.scan.ScanTipCard
+import io.github.dhkysf.keenframe.scan.ScanViewModel
+import io.github.dhkysf.keenframe.scan.scanErrorMessageRes
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
@@ -95,6 +102,7 @@ import kotlin.math.roundToInt
 @Composable
 fun CameraPreviewScreen(
     viewModel: CameraViewModel,
+    scanViewModel: ScanViewModel,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -103,6 +111,7 @@ fun CameraPreviewScreen(
     val lifecycleOwner = LocalLifecycleOwner.current
     val scope = rememberCoroutineScope()
     val uiState by viewModel.uiState.collectAsState()
+    val scanState by scanViewModel.uiState.collectAsState()
 
     val binder = remember { CameraBinder() }
     val gravitySensor = remember(context) { GravitySensor(context) }
@@ -218,15 +227,22 @@ fun CameraPreviewScreen(
         wasReady = isReady
     }
 
-    DisposableEffect(binder, guideAnalyzer) {
-        onDispose { binder.shutdown { guideAnalyzer.close() } }
+    DisposableEffect(binder, guideAnalyzer, scanViewModel) {
+        onDispose {
+            scanViewModel.cancelScan()
+            binder.shutdown { guideAnalyzer.close() }
+        }
     }
 
-    DisposableEffect(lifecycleOwner, gravitySensor) {
+    DisposableEffect(lifecycleOwner, gravitySensor, scanViewModel) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_RESUME -> gravitySensor.start()
-                Lifecycle.Event.ON_PAUSE -> gravitySensor.stop()
+                Lifecycle.Event.ON_PAUSE -> {
+                    gravitySensor.stop()
+                    scanViewModel.cancelScan()
+                }
+                Lifecycle.Event.ON_STOP -> scanViewModel.cancelScan()
                 else -> Unit
             }
         }
@@ -291,6 +307,60 @@ fun CameraPreviewScreen(
     LaunchedEffect(uiState.captureErrorSeq) {
         if (uiState.captureErrorSeq > 0L) {
             snackbarHostState.showSnackbar(saveErrorText)
+        }
+    }
+
+    val noKeyMsg = stringResource(R.string.scan_no_key_snackbar)
+    val settingsActionLabel = stringResource(R.string.settings)
+    LaunchedEffect(scanState.noKeyPromptSeq) {
+        if (scanState.noKeyPromptSeq > 0L) {
+            val res = snackbarHostState.showSnackbar(
+                message = noKeyMsg,
+                actionLabel = settingsActionLabel,
+                duration = SnackbarDuration.Short
+            )
+            if (res == SnackbarResult.ActionPerformed) {
+                onOpenSettings()
+            }
+        }
+    }
+
+    val corruptedMsg = stringResource(R.string.scan_key_corrupted)
+    LaunchedEffect(scanState.keyCorruptedSeq) {
+        if (scanState.keyCorruptedSeq > 0L) {
+            snackbarHostState.showSnackbar(corruptedMsg)
+        }
+    }
+
+    val scanError = scanState.error
+    val scanErrorText = scanError?.let { stringResource(scanErrorMessageRes(it.code)) }
+    val checkQuotaLabel = stringResource(R.string.scan_check_quota)
+    LaunchedEffect(scanError?.seq) {
+        if (scanError != null && scanErrorText != null) {
+            val actionLabel = when (scanError.code) {
+                "KEY_INVALID", "KEY_REJECTED", "MODEL_NOT_FOUND" -> settingsActionLabel
+                "QUOTA" -> checkQuotaLabel
+                else -> null
+            }
+            val res = snackbarHostState.showSnackbar(
+                message = scanErrorText,
+                actionLabel = actionLabel,
+                duration = SnackbarDuration.Long
+            )
+            if (res == SnackbarResult.ActionPerformed) {
+                when (scanError.code) {
+                    "KEY_INVALID", "KEY_REJECTED", "MODEL_NOT_FOUND" -> onOpenSettings()
+                    "QUOTA" -> {
+                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://aistudio.google.com/usage"))
+                        try {
+                            context.startActivity(intent)
+                        } catch (_: ActivityNotFoundException) {
+                            // No browser available
+                        }
+                    }
+                }
+            }
+            scanViewModel.consumeError()
         }
     }
 
@@ -381,6 +451,29 @@ fun CameraPreviewScreen(
                 }
             )
 
+            val targetFrame = scanState.result?.frame
+            if (targetFrame != null) {
+                val frameColor = MaterialTheme.colorScheme.primary
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val l = (targetFrame.l * size.width).toFloat()
+                    val t = (targetFrame.t * size.height).toFloat()
+                    val r = (targetFrame.r * size.width).toFloat()
+                    val b = (targetFrame.b * size.height).toFloat()
+                    drawRect(
+                        color = frameColor,
+                        topLeft = Offset(l, t),
+                        size = Size(r - l, b - t),
+                        style = Stroke(
+                            width = 2.5.dp.toPx(),
+                            pathEffect = PathEffect.dashPathEffect(
+                                floatArrayOf(10.dp.toPx(), 6.dp.toPx()),
+                                0f
+                            )
+                        )
+                    )
+                }
+            }
+
             if (focusRing != null) {
                 val ringColor = when (focusRing.focusState) {
                     FocusState.FOCUSED -> Color(0xFF4CAF50)
@@ -409,7 +502,10 @@ fun CameraPreviewScreen(
         TopControlsBar(
             uiState = uiState,
             onCycleFlash = viewModel::cycleFlash,
-            onSelectAspectRatio = viewModel::setAspectRatio,
+            onSelectAspectRatio = { ratio ->
+                scanViewModel.clearResult()
+                viewModel.setAspectRatio(ratio)
+            },
             onToggleGuide = viewModel::toggleGuide,
             onOpenSettings = onOpenSettings,
             modifier = Modifier
@@ -421,47 +517,97 @@ fun CameraPreviewScreen(
 
         var selectedManualTab by remember { mutableStateOf(ManualTab.ISO) }
 
-        BottomControlsBar(
-            uiState = uiState,
-            isReady = isReady,
-            selectedManualTab = selectedManualTab,
-            onSelectManualTab = { selectedManualTab = it },
-            onEnterManual = viewModel::enterManualMode,
-            onExitManual = viewModel::exitManualMode,
-            onSelectManualIso = viewModel::setManualIso,
-            onSelectManualShutter = viewModel::setManualShutter,
-            onSelectManualWb = viewModel::setManualWb,
-            onResetZoom = {
-                binder.setZoomRatio(1.0f)
-                viewModel.resetZoomState()
-            },
-            onResetEv = {
-                binder.setExposureCompensationIndex(0)
-                viewModel.setEvIndex(0)
-            },
-            onOpenThumbnail = {
-                val uri = uiState.lastPhotoUri ?: return@BottomControlsBar
-                openInGallery(context, uri)
-            },
-            onShutterClick = {
-                if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
-                    ContextCompat.checkSelfPermission(
-                        context,
-                        Manifest.permission.WRITE_EXTERNAL_STORAGE
-                    ) != PackageManager.PERMISSION_GRANTED
-                ) {
-                    writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
-                } else {
-                    triggerCapture()
-                }
-            },
-            onSwitchCamera = viewModel::toggleCamera,
+        Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(bottom = 24.dp)
-        )
+                .padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            val scanResult = scanState.result
+            if (scanResult != null) {
+                ScanTipCard(
+                    result = scanResult,
+                    currentFlash = uiState.activeFlashMode,
+                    showFlashSuggestion = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode,
+                    showEvApply = !uiState.isManualMode && uiState.evStep > 0.0,
+                    onApplyEv = { ev ->
+                        if (uiState.evStep > 0.0) {
+                            val index = (ev / uiState.evStep).roundToInt()
+                                .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
+                            binder.setExposureCompensationIndex(index)
+                            viewModel.setEvIndex(index)
+                        }
+                    },
+                    onClear = scanViewModel::clearResult,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+            }
+
+            BottomControlsBar(
+                uiState = uiState,
+                isReady = isReady,
+                isScanning = scanState.isScanning,
+                onScanClick = { scanViewModel.onScanTapped(binder, uiState) },
+                selectedManualTab = selectedManualTab,
+                onSelectManualTab = { selectedManualTab = it },
+                onEnterManual = viewModel::enterManualMode,
+                onExitManual = viewModel::exitManualMode,
+                onSelectManualIso = viewModel::setManualIso,
+                onSelectManualShutter = viewModel::setManualShutter,
+                onSelectManualWb = viewModel::setManualWb,
+                onResetZoom = {
+                    binder.setZoomRatio(1.0f)
+                    viewModel.resetZoomState()
+                },
+                onResetEv = {
+                    binder.setExposureCompensationIndex(0)
+                    viewModel.setEvIndex(0)
+                },
+                onOpenThumbnail = {
+                    val uri = uiState.lastPhotoUri ?: return@BottomControlsBar
+                    openInGallery(context, uri)
+                },
+                onShutterClick = {
+                    if (Build.VERSION.SDK_INT <= Build.VERSION_CODES.P &&
+                        ContextCompat.checkSelfPermission(
+                            context,
+                            Manifest.permission.WRITE_EXTERNAL_STORAGE
+                        ) != PackageManager.PERMISSION_GRANTED
+                    ) {
+                        writePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
+                    } else {
+                        triggerCapture()
+                    }
+                },
+                onSwitchCamera = {
+                    scanViewModel.clearResult()
+                    viewModel.toggleCamera()
+                },
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+
+        if (scanState.showPrivacyDialog) {
+            AlertDialog(
+                onDismissRequest = scanViewModel::dismissPrivacyDialog,
+                title = { Text(text = stringResource(R.string.scan_privacy_dialog_title)) },
+                text = { Text(text = stringResource(R.string.scan_privacy_notice)) },
+                confirmButton = {
+                    TextButton(
+                        onClick = { scanViewModel.confirmPrivacyAndScan(binder, uiState) }
+                    ) {
+                        Text(text = stringResource(R.string.scan_continue))
+                    }
+                },
+                dismissButton = {
+                    TextButton(onClick = scanViewModel::dismissPrivacyDialog) {
+                        Text(text = stringResource(R.string.scan_cancel))
+                    }
+                }
+            )
+        }
 
         SnackbarHost(
             hostState = snackbarHostState,
@@ -573,6 +719,8 @@ private fun TopControlsBar(
 private fun BottomControlsBar(
     uiState: CameraUiState,
     isReady: Boolean,
+    isScanning: Boolean,
+    onScanClick: () -> Unit,
     selectedManualTab: ManualTab,
     onSelectManualTab: (ManualTab) -> Unit,
     onEnterManual: () -> Unit,
@@ -603,13 +751,48 @@ private fun BottomControlsBar(
             )
         }
 
-        if (uiState.supportsManual) {
-            ModePill(
-                isManual = uiState.isManualMode,
-                onSelectAuto = onExitManual,
-                onSelectManual = onEnterManual,
-                modifier = Modifier.padding(bottom = 12.dp)
-            )
+        Row(
+            modifier = Modifier.padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (uiState.supportsManual) {
+                ModePill(
+                    isManual = uiState.isManualMode,
+                    onSelectAuto = onExitManual,
+                    onSelectManual = onEnterManual
+                )
+            }
+            TextButton(
+                onClick = onScanClick,
+                modifier = Modifier
+                    .defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+                    .background(
+                        color = Color.Black.copy(alpha = 0.65f),
+                        shape = RoundedCornerShape(24.dp)
+                    )
+            ) {
+                if (isScanning) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        color = Color.White,
+                        strokeWidth = 2.dp
+                    )
+                    Spacer(modifier = Modifier.size(6.dp))
+                    Text(
+                        text = stringResource(R.string.scan_cancel),
+                        color = Color.White,
+                        fontSize = 13.sp
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.scan_button),
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(horizontal = 6.dp)
+                    )
+                }
+            }
         }
 
         Row(
