@@ -31,7 +31,6 @@
     <string name="setting_glass_blur_help">Buramkan pratinjau langsung di balik tombol kamera</string>
     <string name="settings_section_about">Tentang</string>
     <string name="settings_app_version">Versi</string>
-    <string name="aspect_ratio">Rasio aspek</string>
     <string name="guide_toggle_label">Panduan</string>
     <string name="guide_on_cd">Panduan aktif, ketuk untuk matikan</string>
     <string name="guide_off_cd">Panduan mati, ketuk untuk aktifkan</string>
@@ -166,7 +165,7 @@
     <string name="onboarding_title_scan">AI Scan (opsional)</string>
     <string name="onboarding_body_scan">Saat Anda mengetuk Scan, satu foto tampilan saat ini dikirim ke penyedia AI pilihan Anda (Gemini, OpenAI, OpenRouter, atau Anthropic) memakai kunci Anda sendiri. Tidak ada yang dikirim kecuali Anda mengetuk Scan.</string>
     <string name="onboarding_title_privacy">Privasi</string>
-    <string name="onboarding_body_privacy">Tanpa akun, tanpa iklan, tanpa analitik. Kunci API Anda disimpan terenkripsi di ponsel.</string>
+    <string name="onboarding_body_privacy">Tanpa akun, tanpa iklan, tanpa analitik. Kunci API Anda disimpan terenkripsi di ponsel.\n\nML Kit dapat mengirim metrik penggunaan anonim ke Google. Paket AI gratis (tingkat gratis Gemini, model gratis OpenRouter) dapat mencatat foto yang Anda pindai.</string>
     <string name="onboarding_privacy_link">Baca kebijakan privasi</string>
     <string name="onboarding_skip">Lewati</string>
     <string name="onboarding_next">Lanjut</string>

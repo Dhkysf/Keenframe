@@ -31,7 +31,6 @@
     <string name="setting_glass_blur_help">Blur the live preview behind camera buttons</string>
     <string name="settings_section_about">About</string>
     <string name="settings_app_version">Version</string>
-    <string name="aspect_ratio">Aspect ratio</string>
     <string name="guide_toggle_label">Guide</string>
     <string name="guide_on_cd">Live guide on, tap to turn off</string>
     <string name="guide_off_cd">Live guide off, tap to turn on</string>
@@ -166,7 +165,7 @@
     <string name="onboarding_title_scan">AI Scan (optional)</string>
     <string name="onboarding_body_scan">When you tap Scan, one photo of the current view goes to the AI provider you choose (Gemini, OpenAI, OpenRouter or Anthropic), using your own key. Nothing is sent unless you tap Scan.</string>
     <string name="onboarding_title_privacy">Privacy</string>
-    <string name="onboarding_body_privacy">No account, no ads, no analytics. Your API keys are stored encrypted on the phone.</string>
+    <string name="onboarding_body_privacy">No account, no ads, no analytics. Your API keys are stored encrypted on the phone.\n\nML Kit may send anonymous usage metrics to Google. Free AI plans (Gemini free tier, OpenRouter free models) may log the photos you scan.</string>
     <string name="onboarding_privacy_link">Read privacy policy</string>
     <string name="onboarding_skip">Skip</string>
     <string name="onboarding_next">Next</string>
