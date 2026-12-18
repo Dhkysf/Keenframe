@@ -15,6 +15,15 @@ import java.io.IOException
 
 private val Context.settingsDataStore by preferencesDataStore(name = "keenframe_settings")
 
+data class AppSettings(
+    val mirrorFrontCamera: Boolean = true,
+    val aspectRatio: CameraAspectRatio = CameraAspectRatio.RATIO_3_4,
+    val gridEnabled: Boolean = true,
+    val levelEnabled: Boolean = true,
+    val exposureHintsEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true
+)
+
 class SettingsRepository(context: Context) {
 
     private val dataStore = context.applicationContext.settingsDataStore
@@ -22,18 +31,25 @@ class SettingsRepository(context: Context) {
     private object Keys {
         val MIRROR_FRONT_CAMERA = booleanPreferencesKey("mirror_front_camera")
         val ASPECT_RATIO = stringPreferencesKey("aspect_ratio")
+        val GUIDE_GRID = booleanPreferencesKey("guide_grid")
+        val GUIDE_LEVEL = booleanPreferencesKey("guide_level")
+        val GUIDE_EXPOSURE = booleanPreferencesKey("guide_exposure")
+        val GUIDE_HAPTICS = booleanPreferencesKey("guide_haptics")
     }
 
     private val preferences: Flow<Preferences> = dataStore.data.catch { e ->
         if (e is IOException) emit(emptyPreferences()) else throw e
     }
 
-    val mirrorFrontCamera: Flow<Boolean> = preferences.map { prefs ->
-        prefs[Keys.MIRROR_FRONT_CAMERA] ?: true
-    }
-
-    val aspectRatio: Flow<CameraAspectRatio> = preferences.map { prefs ->
-        parseAspectRatio(prefs[Keys.ASPECT_RATIO])
+    val settings: Flow<AppSettings> = preferences.map { prefs ->
+        AppSettings(
+            mirrorFrontCamera = prefs[Keys.MIRROR_FRONT_CAMERA] ?: true,
+            aspectRatio = parseAspectRatio(prefs[Keys.ASPECT_RATIO]),
+            gridEnabled = prefs[Keys.GUIDE_GRID] ?: true,
+            levelEnabled = prefs[Keys.GUIDE_LEVEL] ?: true,
+            exposureHintsEnabled = prefs[Keys.GUIDE_EXPOSURE] ?: true,
+            hapticsEnabled = prefs[Keys.GUIDE_HAPTICS] ?: true
+        )
     }
 
     suspend fun setMirrorFrontCamera(enabled: Boolean) {
@@ -42,6 +58,22 @@ class SettingsRepository(context: Context) {
 
     suspend fun setAspectRatio(ratio: CameraAspectRatio) {
         dataStore.edit { prefs -> prefs[Keys.ASPECT_RATIO] = ratio.name }
+    }
+
+    suspend fun setGridEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.GUIDE_GRID] = enabled }
+    }
+
+    suspend fun setLevelEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.GUIDE_LEVEL] = enabled }
+    }
+
+    suspend fun setExposureHintsEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.GUIDE_EXPOSURE] = enabled }
+    }
+
+    suspend fun setHapticsEnabled(enabled: Boolean) {
+        dataStore.edit { prefs -> prefs[Keys.GUIDE_HAPTICS] = enabled }
     }
 }
 

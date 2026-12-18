@@ -34,6 +34,14 @@ import io.github.dhkysf.keenframe.R
 fun SettingsScreen(
     mirrorFrontCamera: Boolean,
     onMirrorFrontCameraChange: (Boolean) -> Unit,
+    gridEnabled: Boolean,
+    onGridEnabledChange: (Boolean) -> Unit,
+    levelEnabled: Boolean,
+    onLevelEnabledChange: (Boolean) -> Unit,
+    exposureHintsEnabled: Boolean,
+    onExposureHintsEnabledChange: (Boolean) -> Unit,
+    hapticsEnabled: Boolean,
+    onHapticsEnabledChange: (Boolean) -> Unit,
     onOpenCameraReport: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
@@ -70,35 +78,40 @@ fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
         ) {
             SectionHeader(title = stringResource(R.string.settings_section_camera))
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .toggleable(
-                        value = mirrorFrontCamera,
-                        role = Role.Switch,
-                        onValueChange = onMirrorFrontCameraChange
-                    )
-                    .defaultMinSize(minHeight = 56.dp)
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = stringResource(R.string.setting_mirror_front_camera),
-                        style = MaterialTheme.typography.bodyLarge
-                    )
-                    Text(
-                        text = stringResource(R.string.setting_mirror_front_camera_help),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Switch(
-                    checked = mirrorFrontCamera,
-                    onCheckedChange = null
-                )
-            }
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_mirror_front_camera),
+                help = stringResource(R.string.setting_mirror_front_camera_help),
+                checked = mirrorFrontCamera,
+                onCheckedChange = onMirrorFrontCameraChange
+            )
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            SectionHeader(title = stringResource(R.string.settings_section_guide))
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_guide_grid),
+                help = stringResource(R.string.setting_guide_grid_help),
+                checked = gridEnabled,
+                onCheckedChange = onGridEnabledChange
+            )
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_guide_level),
+                help = stringResource(R.string.setting_guide_level_help),
+                checked = levelEnabled,
+                onCheckedChange = onLevelEnabledChange
+            )
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_guide_exposure),
+                help = stringResource(R.string.setting_guide_exposure_help),
+                checked = exposureHintsEnabled,
+                onCheckedChange = onExposureHintsEnabledChange
+            )
+            SwitchSettingRow(
+                title = stringResource(R.string.setting_guide_haptics),
+                help = stringResource(R.string.setting_guide_haptics_help),
+                checked = hapticsEnabled,
+                onCheckedChange = onHapticsEnabledChange
+            )
 
             HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
 
@@ -135,6 +148,44 @@ fun SettingsScreen(
                 )
             }
         }
+    }
+}
+
+@Composable
+private fun SwitchSettingRow(
+    title: String,
+    help: String,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .toggleable(
+                value = checked,
+                role = Role.Switch,
+                onValueChange = onCheckedChange
+            )
+            .defaultMinSize(minHeight = 56.dp)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
+    ) {
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = title,
+                style = MaterialTheme.typography.bodyLarge
+            )
+            Text(
+                text = help,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        Switch(
+            checked = checked,
+            onCheckedChange = null
+        )
     }
 }
 

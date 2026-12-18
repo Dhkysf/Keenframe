@@ -10,7 +10,6 @@ import io.github.dhkysf.keenframe.settings.SettingsRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -57,7 +56,18 @@ data class CameraUiState(
     val lastPhotoThumbnail: Bitmap? = null,
     val captureErrorSeq: Long = 0L,
     val mirrorFrontCamera: Boolean = true,
-    val isSettingsLoaded: Boolean = false
+    val isSettingsLoaded: Boolean = false,
+    val guideEnabled: Boolean = true,
+    val gridEnabled: Boolean = true,
+    val levelEnabled: Boolean = true,
+    val exposureHintsEnabled: Boolean = true,
+    val hapticsEnabled: Boolean = true,
+    val evStep: Double = 0.0,
+    val evMin: Double = 0.0,
+    val evMax: Double = 0.0,
+    val evIndexMin: Int = 0,
+    val evIndexMax: Int = 0,
+    val evIndex: Int = 0
 ) {
     val activeFlashMode: FlashOption
         get() = if (isBackCamera && hasFlashUnit) backFlashMode else FlashOption.OFF
@@ -74,14 +84,15 @@ class CameraViewModel(
 
     init {
         viewModelScope.launch {
-            combine(
-                settingsRepository.mirrorFrontCamera,
-                settingsRepository.aspectRatio
-            ) { mirror, ratio -> mirror to ratio }.collect { (mirror, ratio) ->
+            settingsRepository.settings.collect { settings ->
                 _uiState.update {
                     it.copy(
-                        mirrorFrontCamera = mirror,
-                        aspectRatio = ratio,
+                        mirrorFrontCamera = settings.mirrorFrontCamera,
+                        aspectRatio = settings.aspectRatio,
+                        gridEnabled = settings.gridEnabled,
+                        levelEnabled = settings.levelEnabled,
+                        exposureHintsEnabled = settings.exposureHintsEnabled,
+                        hapticsEnabled = settings.hapticsEnabled,
                         isSettingsLoaded = true
                     )
                 }
@@ -94,6 +105,7 @@ class CameraViewModel(
             it.copy(
                 isBackCamera = !it.isBackCamera,
                 zoomRatio = 1.0f,
+                evIndex = 0,
                 focusRing = null,
                 hasError = false
             )
@@ -129,14 +141,50 @@ class CameraViewModel(
         }
     }
 
-    fun onCameraBound(hasFlashUnit: Boolean, supportsAutoFocus: Boolean) {
+    fun onCameraBound(info: BoundCameraInfo) {
         _uiState.update {
             it.copy(
-                hasFlashUnit = hasFlashUnit,
-                supportsAutoFocus = supportsAutoFocus,
+                hasFlashUnit = info.hasFlashUnit,
+                supportsAutoFocus = info.supportsAutoFocus,
+                evStep = info.evStep,
+                evMin = info.evMin,
+                evMax = info.evMax,
+                evIndexMin = info.evIndexMin,
+                evIndexMax = info.evIndexMax,
+                evIndex = 0,
                 hasError = false
             )
         }
+    }
+
+    fun toggleGuide() {
+        _uiState.update { it.copy(guideEnabled = !it.guideEnabled) }
+    }
+
+    fun setEvIndex(index: Int) {
+        _uiState.update { state ->
+            state.copy(evIndex = index.coerceIn(state.evIndexMin, state.evIndexMax))
+        }
+    }
+
+    fun setGridEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(gridEnabled = enabled) }
+        viewModelScope.launch { settingsRepository.setGridEnabled(enabled) }
+    }
+
+    fun setLevelEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(levelEnabled = enabled) }
+        viewModelScope.launch { settingsRepository.setLevelEnabled(enabled) }
+    }
+
+    fun setExposureHintsEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(exposureHintsEnabled = enabled) }
+        viewModelScope.launch { settingsRepository.setExposureHintsEnabled(enabled) }
+    }
+
+    fun setHapticsEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(hapticsEnabled = enabled) }
+        viewModelScope.launch { settingsRepository.setHapticsEnabled(enabled) }
     }
 
     fun onBindError() {

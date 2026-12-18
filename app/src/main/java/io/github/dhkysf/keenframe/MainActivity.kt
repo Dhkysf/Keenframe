@@ -144,6 +144,14 @@ private fun KeenframeRoot(cameraViewModel: CameraViewModel) {
         screen == AppScreen.SETTINGS -> SettingsScreen(
             mirrorFrontCamera = uiState.mirrorFrontCamera,
             onMirrorFrontCameraChange = cameraViewModel::setMirrorFrontCamera,
+            gridEnabled = uiState.gridEnabled,
+            onGridEnabledChange = cameraViewModel::setGridEnabled,
+            levelEnabled = uiState.levelEnabled,
+            onLevelEnabledChange = cameraViewModel::setLevelEnabled,
+            exposureHintsEnabled = uiState.exposureHintsEnabled,
+            onExposureHintsEnabledChange = cameraViewModel::setExposureHintsEnabled,
+            hapticsEnabled = uiState.hapticsEnabled,
+            onHapticsEnabledChange = cameraViewModel::setHapticsEnabled,
             onOpenCameraReport = { screen = AppScreen.CAMERA_REPORT },
             onBack = { screen = AppScreen.CAMERA }
         )
