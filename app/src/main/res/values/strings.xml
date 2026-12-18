@@ -128,6 +128,8 @@
     <string name="scan_privacy_dialog_title">Before your first Scan</string>
     <string name="scan_continue">Continue</string>
     <string name="scan_clear">Clear</string>
+    <string name="scan_more">More</string>
+    <string name="scan_less">Less</string>
     <string name="scan_apply">Apply</string>
     <string name="scan_card_fallback_title">AI Scan</string>
     <string name="scan_low_confidence">Not sure about this one</string>
@@ -158,4 +160,19 @@
     <string name="target_lost_user">Frame lost · draw again</string>
     <string name="target_lost_scan">Frame lost · scan again</string>
     <string name="target_clear_frame">Clear frame</string>
+    <string name="onboarding_title_guide">Live guide</string>
+    <string name="onboarding_body_guide">Level, subject position and exposure hints work offline. Nothing leaves your phone.</string>
+    <string name="onboarding_title_scan">AI Scan (optional)</string>
+    <string name="onboarding_body_scan">When you tap Scan, one photo of the current view goes to the AI provider you choose (Gemini, OpenAI, OpenRouter or Anthropic), using your own key. Nothing is sent unless you tap Scan.</string>
+    <string name="onboarding_title_privacy">Privacy</string>
+    <string name="onboarding_body_privacy">No account, no ads, no analytics. Your API keys are stored encrypted on the phone.</string>
+    <string name="onboarding_privacy_link">Read privacy policy</string>
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_start">Start</string>
+    <string name="onboarding_page_cd">Page %1$d of %2$d</string>
+    <string name="settings_show_intro">Show intro again</string>
+    <string name="scan_ready_announcement">Scan ready: %1$s</string>
+    <string name="manual_iso_slider_cd">ISO slider</string>
+    <string name="manual_shutter_slider_cd">Shutter speed slider</string>
 </resources>

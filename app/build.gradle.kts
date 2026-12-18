@@ -32,6 +32,11 @@ android {
     buildFeatures {
         compose = true
     }
+    testOptions {
+        unitTests.all {
+            it.useJUnitPlatform()
+        }
+    }
 }
 
 dependencies {
@@ -52,5 +57,7 @@ dependencies {
     implementation(libs.mlkit.`object`.detection)
     implementation(libs.mlkit.face.detection)
     implementation(libs.haze)
+    testImplementation(kotlin("test-junit5"))
+    testRuntimeOnly(libs.junit.platform.launcher)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
