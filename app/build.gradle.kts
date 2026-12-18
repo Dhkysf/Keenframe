@@ -49,5 +49,7 @@ dependencies {
     implementation(libs.androidx.camera.lifecycle)
     implementation(libs.androidx.camera.compose)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.mlkit.`object`.detection)
+    implementation(libs.mlkit.face.detection)
     debugImplementation(libs.androidx.compose.ui.tooling)
 }
