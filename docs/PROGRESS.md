@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P07b Polish (code done).
-- **Next:** P08 Audit.
+- **Phase:** P08a Audit fixes, part 1 (code done).
+- **Next:** P08b Audit fixes, part 2.
 
 ## Done
 
@@ -31,14 +31,16 @@
 - [x] P06d Scan providers (core) (reviewed)
 - [x] P06e Scan providers (app) + scene presets Apply (owner confirmed on POCO: OpenRouter Test key and Scan with Fast and Better, Apply incl. scene presets, provider-named errors, Gemini key and model kept)
 - [x] P07 Glass UI redesign (owner confirmed: aligned controls, glass blur, snackbar placement, manual panel, smooth with blur on and off)
-- [x] P07b Polish (code)
-- [ ] P08 Audit + fixes
+- [x] P07b Polish (owner confirmed: layout, adaptive card, contrast, intro, icon; Indonesian and TalkBack not tested on the phone — owner skipped them, parity test covers the strings)
+- [x] P08 Audit (22 findings, report kept locally, git-ignored)
+- [x] P08a Audit fixes, part 1 (code)
+- [ ] P08b Audit fixes, part 2
 - [ ] P09 README + screenshots
 - [ ] P10 Release v0.1.0
 
 ## Open manual checks (owner)
 
-- P07b checklist
+- P08a checklist
 - P06b Scan UI (needs a working provider key)
 - Scan eval (PLAN §7.3)
 
