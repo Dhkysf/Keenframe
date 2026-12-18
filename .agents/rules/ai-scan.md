@@ -82,7 +82,7 @@ Input: the raw `generateContent` response JSON, device EV step and range.
 
 ## Privacy texts
 
-Onboarding and Settings state in plain words: Scan sends one photo of the current view to Google using your key; on free-tier keys Google may use it to improve its products; nothing is sent unless you tap Scan.
+Onboarding and Settings state in plain words: Scan sends one photo of the current view to the provider using your key; on free-tier keys the provider may use it to improve its products (or, on OpenRouter, free models may be logged by the model's host); nothing is sent unless you tap Scan.
 
 ## Other providers (OpenAI, OpenRouter, Anthropic)
 

@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P06d Scan providers (`:core` done).
-- **Next:** P06e Scan providers (app: settings, per-provider keys, HTTP routing).
+- **Phase:** P06e Scan providers (`:app` + scene presets Apply, code done).
+- **Next:** P07 Polish.
 
 ## Done
 
@@ -28,7 +28,8 @@
 - [x] P06b Scan live (code; live Scan untested because the owner's Gemini key gets 403 on generation, Google-side)
 - [x] P06c Guide to frame (owner confirmed tracking, hints, tap-focus/pinch, ✕ and expiry, front camera; haptics untested because the phone is in silent mode, ADR-17)
 - [x] P06c2 "Your frame" = subject, not crop (owner confirmed: small zoom, cup on a thirds point with the desk visible, Center works)
-- [x] P06d Scan providers (core)
+- [x] P06d Scan providers (core) (reviewed)
+- [x] P06e Scan providers (app) + scene presets Apply (code)
 - [ ] P07 Polish
 - [ ] P08 Audit + fixes
 - [ ] P09 README + screenshots
@@ -36,6 +37,7 @@
 
 ## Open manual checks (owner)
 
+- P06e checklist (Settings provider picker, OpenRouter key + live Scan, Apply scene presets, Gemini unchanged)
 - P06b Scan UI (needs a working provider key)
 - Scan eval (PLAN §7.3)
 

@@ -22,13 +22,13 @@ core/
     camera/  Fov.kt
     manual/  ManualStops.kt  EquivalentExposure.kt
     guide/   GuideConstants.kt  Level.kt  Placement.kt  Exposure.kt  Combine.kt  LumaHistogram.kt  BoxMapping.kt  SubjectSmoother.kt  TargetFrame.kt  GyroTracker.kt
-    scan/    ScanConstants.kt  ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ModelPresets.kt  ScenePresets.kt (P06b)
+    scan/    ScanConstants.kt  ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ModelPresets.kt  ScenePresets.kt
   src/test/kotlin/io/github/dhkysf/keenframe/core/
     Fixtures.kt  FixturesTest.kt
     camera/  FovTest.kt
     manual/  ManualStopsTest.kt  EquivalentExposureTest.kt
     guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt  TargetFrameTest.kt  FrameFromSubjectTest.kt  GyroTrackerTest.kt
-    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt  ScanHelpersTest.kt  ProviderRequestTest.kt  ProviderValidatorTest.kt  ProviderErrorsTest.kt
+    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt  ScanHelpersTest.kt  ProviderRequestTest.kt  ProviderValidatorTest.kt  ProviderErrorsTest.kt  ScenePresetsTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
     scan/   target_cases.json  request_golden.json  expected.json  error_cases.json  equivalent_exposure_cases.json
@@ -42,7 +42,7 @@ app/
     MainActivity.kt  KeenframeApp.kt (if needed)
     camera/  CameraPreviewScreen.kt  CameraViewModel.kt  CameraBinder.kt  ManualControls.kt
     guide/  GravitySensor.kt  GyroSensor.kt  GuideAnalyzer.kt  GuideOverlay.kt
-    scan/    GeminiClient.kt  ScanImage.kt  ScanTipCard.kt  ScanViewModel.kt
+    scan/    ScanHttpClient.kt  ScanImage.kt  ScanTipCard.kt  ScanViewModel.kt
     settings/  ApiKeyStore.kt  SettingsRepository.kt  SettingsScreen.kt
     ui/
     diagnostics/  CameraReportBuilder.kt  CameraReportScreen.kt
