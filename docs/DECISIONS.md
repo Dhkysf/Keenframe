@@ -84,3 +84,7 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Decision:** Saved front-camera photos follow a "Mirror front camera" setting (default ON). Live front-camera preview stays mirrored in both cases. Back-camera photos are never mirrored.
 - **Why:** Matches stock-camera convention (selfies saved as seen in the preview) while letting users turn it OFF so text in selfies reads correctly.
 - **Consequence:** The setting is read at capture time and passed to `ImageCapture.Metadata.isReversedHorizontal`, so toggling it requires no camera rebind.
+
+## ADR-17: Ready haptic follows the system (silent mode mutes it)
+- **Decision:** Use `View.performHapticFeedback` only, with no `VIBRATE` permission and no override of silent mode.
+- **Why:** Respect the user's sound/vibration setting, the shutter ring already shows "ready" visually, and `FLAG_IGNORE_GLOBAL_SETTING` is ignored on Android 13+ anyway.
