@@ -13,7 +13,7 @@ settings.gradle.kts  build.gradle.kts  gradle.properties  gradle/libs.versions.t
 docs/
   PLAN.md  PROGRESS.md  DECISIONS.md
 .agents/
-  rules/   guide-engine.md  ai-scan.md  android-app.md  testing.md  project-layout.md  release-checklist.md  audit-rubric.md
+  rules/   guide-engine.md  ai-scan.md  android-app.md  design.md  testing.md  project-layout.md  release-checklist.md  audit-rubric.md
   skills/  phone-check/SKILL.md  add-core-case/SKILL.md
 core/
   build.gradle.kts
@@ -44,9 +44,9 @@ app/
     guide/  GravitySensor.kt  GyroSensor.kt  GuideAnalyzer.kt  GuideOverlay.kt
     scan/    ScanHttpClient.kt  ScanImage.kt  ScanTipCard.kt  ScanViewModel.kt
     settings/  ApiKeyStore.kt  SettingsRepository.kt  SettingsScreen.kt
-    ui/
+    ui/      glass/Glass.kt  theme/Color.kt  theme/Theme.kt  theme/Type.kt
     diagnostics/  CameraReportBuilder.kt  CameraReportScreen.kt
-  src/main/res/  drawable/ic_settings.xml  drawable/ic_check.xml  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07)
+  src/main/res/  drawable/ic_settings.xml  drawable/ic_check.xml  drawable/ic_flash_on.xml  drawable/ic_flash_off.xml  drawable/ic_flash_auto.xml  drawable/ic_sparkle.xml  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07b)
 ```
 
 Git-ignored: `local.properties`, `keystore.properties`, `*.jks`, `*.keystore`, `.gradle/`, `build/`, `.idea/` (except shared code style if any), `.codegraph/`, `AUDIT.md`, `RELEASE_NOTES_*.md`, `captures/`.

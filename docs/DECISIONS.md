@@ -22,7 +22,7 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Consequences:** Clear error mapping (ai-scan.md); the key is stored encrypted (ADR-09).
 
 ## ADR-05: Allowed dependencies
-- **Decision:** `:app` — AndroidX/Compose from the wizard, CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`), ML Kit `object-detection` + `face-detection` (bundled), `kotlinx-coroutines-android`, DataStore Preferences, `lifecycle-viewmodel-compose`. `:core` — `kotlinx-serialization-json` only; tests `kotlin-test`. Anything else needs a new ADR and the owner's OK.
+- **Decision:** `:app` — AndroidX/Compose from the wizard, CameraX (`camera-core`, `camera-camera2`, `camera-lifecycle`, `camera-compose`), ML Kit `object-detection` + `face-detection` (bundled), `kotlinx-coroutines-android`, DataStore Preferences, `lifecycle-viewmodel-compose`, `dev.chrisbanes.haze:haze` (1.7.2, see ADR-22). `:core` — `kotlinx-serialization-json` only; tests `kotlin-test`. Anything else needs a new ADR and the owner's OK.
 - **Why:** Small, auditable app; fewer licences and privacy surprises. HTTP is one POST + one GET, so no OkHttp/Retrofit/Ktor.
 
 ## ADR-06: Pure `:core` module holds all decisions
@@ -107,3 +107,8 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 - **Decision:** Scan supports Gemini, OpenAI, OpenRouter (OpenAI-compatible), and Anthropic, with one key per provider, all over plain HTTPS directly from the phone and no Keenframe server.
 - **Why:** The owner's Gemini key is refused for generation by Google (403), and the owner and a friend test with OpenRouter and Anthropic keys. OpenRouter's `:free` models give a no-cost option (20 requests/min, 50/day on accounts with less than $10 of credits, per OpenRouter's limits page, checked 2026-12-18).
 - **Consequences:** `AGENTS.md` §2 network rule extends to `api.openai.com`, `openrouter.ai`, and `api.anthropic.com`. ADR-04 is superseded only in its "Gemini only" part.
+
+## ADR-22: Smoked-glass overlays with Haze 1.7.2
+- **Decision:** Camera, guide, and scan overlays use a unified smoked-glass style (`ui/glass/Glass.kt`) powered by `dev.chrisbanes.haze:haze:1.7.2` (core only, no `haze-materials`). While "Glass blur" is ON (default), `CameraXViewfinder` uses `ImplementationMode.EMBEDDED` (TextureView) and acts as the sole `hazeSource`. A Settings → Appearance → "Glass blur" switch disables the blur effect and switches the viewfinder back to `ImplementationMode.EXTERNAL`.
+- **Why:** Haze 2.x requires `kotlin-stdlib` 2.4 (Keenframe is on Kotlin 2.2.10), and 1.7.3 pulls Compose UI 1.12 / stdlib 2.3; 1.7.2 stays compatible with our toolchain. `EMBEDDED` is required because `EXTERNAL` (`SurfaceView`) cannot be captured for backdrop blur.
+- **Consequences:** ADR-05's `:app` dependency list gains `dev.chrisbanes.haze:haze:1.7.2`.

@@ -77,7 +77,8 @@ Settings ─► DataStore + Keystore (key)            Diagnostics ─► Camera2
 | P06 | Scan core | ai-scan pure parts + target-frame math (§E) + all `scan/*` fixtures green | Medium | Adaya |
 | P06b | Scan live | key settings (Keystore), Test key, Scan call, tip card, static target overlay, all error messages | High | owner checklist + Scan eval |
 | P06c | Guide to frame | gyro tracking, guide-to-target hints, ready on target, target expiry, draw-your-frame (F6), scene presets "Apply" | High | owner checklist |
-| P07 | Polish | onboarding (F8), Indonesian complete, accessibility (F9), adaptive icon, `PRIVACY.md` | Medium | owner checklist |
+| P07 | Glass UI redesign | smoked-glass tokens (`Glass.kt`), Haze 1.7.2 backdrop blur + Settings toggle, aligned 3-column bottom controls, unified Auto\|Manual\|Scan capsule, top `ScanTipCard`, glass `SnackbarHost` | Medium | owner checklist |
+| P07b | Polish | onboarding (F8), Indonesian complete, accessibility (F9), adaptive icon, `PRIVACY.md` | Medium | owner checklist |
 | P08 | Audit | `@audit-rubric` read-only → Adaya writes fix prompts P08a… | High | Adaya |
 | P09 | README + screenshots | real phone screenshots, install guide, key guide, privacy summary | Medium | Adaya |
 | P10 | Release v0.1.0 | `@release-checklist` | Medium | owner + Adaya (APK hash) |
@@ -109,7 +110,9 @@ Settings ─► DataStore + Keystore (key)            Diagnostics ─► Camera2
 
 **P06c** — After Scan, follow hints: frame moves as you turn; ZOOM_IN when centred; ready tick when inside. Wait 20 s → target expires, "Scan again". Long-press-drag to draw a frame → same guidance offline. "Apply" on an `action` scene in manual-capable mode → shutter 1/500 shown.
 
-**P07** — Fresh install → onboarding 3 cards → permission → camera. Deny permission → explanation + Open settings. Switch phone to Indonesian → all texts Indonesian. TalkBack on → controls announced.
+**P07** — Bottom controls aligned (thumbnail/shutter/switch on one line, capsule and zoom chip centred on shutter axis, EV chip on left without shifting zoom); smoked-glass backdrop blur on colourful scenes; Scan tip card at top with working Apply; snackbar above controls (not over shutter); Manual mode glass panel and left readout; smoothness check with Glass blur ON vs OFF.
+
+**P07b** — Fresh install → onboarding 3 cards → permission → camera. Deny permission → explanation + Open settings. Switch phone to Indonesian → all texts Indonesian. TalkBack on → controls announced.
 
 ## 7. Acceptance data
 

@@ -1,0 +1,13 @@
+---
+trigger: glob
+globs: "app/**/ui/**, app/**/camera/**, app/**/guide/**, app/**/scan/**"
+description: Smoked-glass UI design tokens, sizes, backdrop blur rules, and camera overlay layout.
+---
+
+# Smoked-Glass UI Design
+
+- **Tokens (`ui/glass/Glass.kt`):** Accent `#FFC94D` (`GlassAccent`), on-accent `#141414` (`GlassOnAccent`), text white.
+- **Glass surface:** `HazeStyle(backgroundColor = Black, tint = #660C0C10, blurRadius = 20.dp, noiseFactor = 0.05f, fallbackTint = #990C0C10)`, 1 dp white 18 % border, top highlight (white 8 % → 0 over top half).
+- **Shapes & sizes:** Circle/capsule for pills and icon buttons (44 dp visual, ≥ 48 dp touch target); 24 dp rounded corners for cards (`ScanTipCard`, `ManualPanel`); 32 dp visual height for `GlassChip` (48 dp touch if clickable); 72 dp shutter; 13 sp Medium labels, 12 sp SemiBold chips.
+- **Backdrop blur:** One `rememberHazeState()` in `CameraPreviewScreen`; `Modifier.hazeSource` only on `CameraXViewfinder` with `ImplementationMode.EMBEDDED` when "Glass blur" is ON (`EXTERNAL` + fallback tint when OFF).
+- **Camera layout:** Top bar (`16.dp` margins, `SpaceBetween`); `ScanTipCard` 8 dp below top bar; bottom scrim (transparent → black 45 % over 280 dp, outside haze source); bottom controls (`ManualPanel` → 3-column info row → centered `Auto | Manual | ✦ Scan` capsule → 3-column main row); `GlassSnackbar` above bottom controls.

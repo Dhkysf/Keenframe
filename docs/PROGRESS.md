@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P06e Scan providers (`:app` + scene presets Apply, code done).
-- **Next:** P07 Polish.
+- **Phase:** P07 Glass UI redesign (code done).
+- **Next:** P07b Polish.
 
 ## Done
 
@@ -29,15 +29,16 @@
 - [x] P06c Guide to frame (owner confirmed tracking, hints, tap-focus/pinch, ✕ and expiry, front camera; haptics untested because the phone is in silent mode, ADR-17)
 - [x] P06c2 "Your frame" = subject, not crop (owner confirmed: small zoom, cup on a thirds point with the desk visible, Center works)
 - [x] P06d Scan providers (core) (reviewed)
-- [x] P06e Scan providers (app) + scene presets Apply (code)
-- [ ] P07 Polish
+- [x] P06e Scan providers (app) + scene presets Apply (owner confirmed on POCO: OpenRouter Test key and Scan with Fast and Better, Apply incl. scene presets, provider-named errors, Gemini key and model kept)
+- [x] P07 Glass UI redesign (code)
+- [ ] P07b Polish
 - [ ] P08 Audit + fixes
 - [ ] P09 README + screenshots
 - [ ] P10 Release v0.1.0
 
 ## Open manual checks (owner)
 
-- P06e checklist (Settings provider picker, OpenRouter key + live Scan, Apply scene presets, Gemini unchanged)
+- P07 checklist (glass blur, bottom alignment, top ScanTipCard, snackbar above controls, smoothness ON vs OFF)
 - P06b Scan UI (needs a working provider key)
 - Scan eval (PLAN §7.3)
 
