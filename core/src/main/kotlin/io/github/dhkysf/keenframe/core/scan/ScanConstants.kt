@@ -1,6 +1,15 @@
 package io.github.dhkysf.keenframe.core.scan
 
 const val SCAN_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+const val OPENAI_CHAT_URL = "https://api.openai.com/v1/chat/completions"
+const val OPENAI_MODELS_URL = "https://api.openai.com/v1/models"
+const val OPENROUTER_CHAT_URL = "https://openrouter.ai/api/v1/chat/completions"
+const val OPENROUTER_KEY_URL = "https://openrouter.ai/api/v1/key"
+const val OPENROUTER_REFERER = "https://github.com/Dhkysf/Keenframe"
+const val OPENROUTER_TITLE = "Keenframe"
+const val ANTHROPIC_MESSAGES_URL = "https://api.anthropic.com/v1/messages"
+const val ANTHROPIC_MODELS_URL = "https://api.anthropic.com/v1/models"
+const val ANTHROPIC_VERSION = "2026-10-21"
 const val SCAN_TIMEOUT_MS = 20_000L
 const val SCAN_RETRY_DELAY_MS = 1_500L
 const val SCAN_IMAGE_LONG_EDGE_PX = 1024

@@ -1,6 +1,9 @@
 package io.github.dhkysf.keenframe.core.scan
 
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.add
 import kotlinx.serialization.json.buildJsonArray
 import kotlinx.serialization.json.buildJsonObject
@@ -90,4 +93,18 @@ val SCAN_RESPONSE_SCHEMA: JsonObject = buildJsonObject {
             ).forEach { add(it) }
         }
     )
+}
+
+private fun stripItemBounds(element: JsonElement): JsonElement = when (element) {
+    is JsonObject -> JsonObject(
+        element.filterKeys { it != "minItems" && it != "maxItems" }
+            .mapValues { (_, v) -> stripItemBounds(v) }
+    )
+    is JsonArray -> JsonArray(element.map(::stripItemBounds))
+    else -> element
+}
+
+fun chatScanSchema(): JsonObject {
+    val stripped = stripItemBounds(SCAN_RESPONSE_SCHEMA) as JsonObject
+    return JsonObject(stripped + ("additionalProperties" to JsonPrimitive(false)))
 }

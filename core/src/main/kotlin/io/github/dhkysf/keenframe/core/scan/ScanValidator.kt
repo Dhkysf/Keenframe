@@ -30,6 +30,11 @@ sealed interface ScanOutcome {
     data class Failed(val error: String) : ScanOutcome
 }
 
+sealed interface ScanTextExtraction {
+    data class Text(val text: String) : ScanTextExtraction
+    data class Error(val error: String) : ScanTextExtraction
+}
+
 private val BLOCKED_FINISH_REASONS = setOf("SAFETY", "PROHIBITED_CONTENT", "BLOCKLIST", "IMAGE_SAFETY")
 private val VALID_ANGLES = setOf("eye_level", "lower", "higher", "overhead")
 private val VALID_SCENE_TYPES = setOf(
@@ -68,24 +73,24 @@ fun validateScanJson(
     return validateScan(element, evStep, evMin, evMax)
 }
 
-fun validateScan(
-    response: JsonElement,
-    evStep: Double,
-    evMin: Double,
-    evMax: Double
-): ScanOutcome {
-    val root = response as? JsonObject ?: return ScanOutcome.Failed("EMPTY")
+fun extractScanText(provider: ScanProvider, response: JsonElement): ScanTextExtraction {
+    val root = response as? JsonObject ?: return ScanTextExtraction.Error("EMPTY")
+    return when (provider) {
+        ScanProvider.GEMINI -> extractGeminiText(root)
+        ScanProvider.OPENAI, ScanProvider.OPENROUTER -> extractChatCompletionsText(root)
+        ScanProvider.ANTHROPIC -> extractAnthropicText(root)
+    }
+}
+
+private fun extractGeminiText(root: JsonObject): ScanTextExtraction {
     val candidates = root["candidates"] as? JsonArray
     if (candidates == null || candidates.isEmpty()) {
         val blockReason = (root["promptFeedback"] as? JsonObject)?.get("blockReason").asJsonString()
-        return ScanOutcome.Failed(if (!blockReason.isNullOrBlank()) "BLOCKED" else "EMPTY")
+        return ScanTextExtraction.Error(if (!blockReason.isNullOrBlank()) "BLOCKED" else "EMPTY")
     }
-
-    val firstCandidate = candidates[0] as? JsonObject ?: return ScanOutcome.Failed("EMPTY")
+    val firstCandidate = candidates[0] as? JsonObject ?: return ScanTextExtraction.Error("EMPTY")
     val finishReason = firstCandidate["finishReason"].asJsonString()
-    if (finishReason in BLOCKED_FINISH_REASONS) {
-        return ScanOutcome.Failed("BLOCKED")
-    }
+    if (finishReason in BLOCKED_FINISH_REASONS) return ScanTextExtraction.Error("BLOCKED")
 
     val parts = ((firstCandidate["content"] as? JsonObject)?.get("parts") as? JsonArray).orEmpty()
     val rawText = buildString {
@@ -97,10 +102,76 @@ fun validateScan(
             }
         }
     }
-    if (rawText.isBlank()) return ScanOutcome.Failed("EMPTY")
+    return if (rawText.isBlank()) ScanTextExtraction.Error("EMPTY") else ScanTextExtraction.Text(rawText)
+}
 
-    val payload = runCatching { Json.parseToJsonElement(rawText) }.getOrNull() as? JsonObject
+private fun extractChatCompletionsText(root: JsonObject): ScanTextExtraction {
+    val choices = root["choices"] as? JsonArray
+    if (choices == null || choices.isEmpty()) return ScanTextExtraction.Error("EMPTY")
+    val first = choices[0] as? JsonObject ?: return ScanTextExtraction.Error("EMPTY")
+    if (first["finish_reason"].asJsonString() == "content_filter") return ScanTextExtraction.Error("BLOCKED")
+
+    val message = first["message"] as? JsonObject ?: return ScanTextExtraction.Error("EMPTY")
+    if (!message["refusal"].asJsonString().isNullOrBlank()) return ScanTextExtraction.Error("BLOCKED")
+
+    val rawText = when (val content = message["content"]) {
+        is JsonPrimitive -> if (content.isString) content.content else ""
+        is JsonArray -> buildString {
+            for (part in content) {
+                val partObj = part as? JsonObject ?: continue
+                if (partObj["type"].asJsonString() == "text") {
+                    partObj["text"].asJsonString()?.let { append(it) }
+                }
+            }
+        }
+        else -> ""
+    }
+    return if (rawText.isBlank()) ScanTextExtraction.Error("EMPTY") else ScanTextExtraction.Text(rawText)
+}
+
+private fun extractAnthropicText(root: JsonObject): ScanTextExtraction {
+    if (root["stop_reason"].asJsonString() == "refusal") return ScanTextExtraction.Error("BLOCKED")
+    val content = root["content"] as? JsonArray ?: return ScanTextExtraction.Error("EMPTY")
+    val rawText = buildString {
+        for (block in content) {
+            val blockObj = block as? JsonObject ?: continue
+            if (blockObj["type"].asJsonString() == "text") {
+                blockObj["text"].asJsonString()?.let { append(it) }
+            }
+        }
+    }
+    return if (rawText.isBlank()) ScanTextExtraction.Error("EMPTY") else ScanTextExtraction.Text(rawText)
+}
+
+fun validateScanResponse(
+    provider: ScanProvider,
+    response: JsonElement,
+    evStep: Double,
+    evMin: Double,
+    evMax: Double
+): ScanOutcome {
+    val text = when (val extracted = extractScanText(provider, response)) {
+        is ScanTextExtraction.Error -> return ScanOutcome.Failed(extracted.error)
+        is ScanTextExtraction.Text -> extracted.text
+    }
+    val payload = runCatching { Json.parseToJsonElement(text) }.getOrNull() as? JsonObject
         ?: return ScanOutcome.Failed("BAD_JSON")
+    return validateScanPayload(payload, evStep, evMin, evMax)
+}
+
+fun validateScan(
+    response: JsonElement,
+    evStep: Double,
+    evMin: Double,
+    evMax: Double
+): ScanOutcome = validateScanResponse(ScanProvider.GEMINI, response, evStep, evMin, evMax)
+
+private fun validateScanPayload(
+    payload: JsonObject,
+    evStep: Double,
+    evMin: Double,
+    evMax: Double
+): ScanOutcome {
 
     val warnings = mutableListOf<String>()
 

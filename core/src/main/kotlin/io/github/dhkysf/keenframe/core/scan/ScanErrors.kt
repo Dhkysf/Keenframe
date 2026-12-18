@@ -6,6 +6,23 @@ sealed interface HttpFailure {
     data object Timeout : HttpFailure
 }
 
+fun mapScanError(provider: ScanProvider, f: HttpFailure): String = when (provider) {
+    ScanProvider.GEMINI -> mapScanError(f)
+    ScanProvider.OPENAI, ScanProvider.OPENROUTER, ScanProvider.ANTHROPIC -> when (f) {
+        HttpFailure.Offline -> "OFFLINE"
+        HttpFailure.Timeout -> "TIMEOUT"
+        is HttpFailure.Status -> when (f.code) {
+            401 -> "KEY_INVALID"
+            403 -> "KEY_REJECTED"
+            404 -> "MODEL_NOT_FOUND"
+            402, 429 -> "QUOTA"
+            400 -> "BAD_REQUEST"
+            in 500..599 -> "SERVER"
+            else -> "UNKNOWN"
+        }
+    }
+}
+
 fun mapScanError(f: HttpFailure): String = when (f) {
     HttpFailure.Offline -> "OFFLINE"
     HttpFailure.Timeout -> "TIMEOUT"
