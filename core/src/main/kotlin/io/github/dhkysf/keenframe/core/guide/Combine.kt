@@ -5,15 +5,15 @@ data class GuideDecision(
     val primary: Hint?
 )
 
-fun combine(level: LevelResult, placement: PlacementResult, exposure: ExposureResult): GuideDecision {
-    val levelOk = level.state == LevelState.LEVEL || level.state == LevelState.FLAT
+fun combine(level: LevelResult?, placement: PlacementResult, exposure: ExposureResult?): GuideDecision {
+    val levelOk = level == null || level.state == LevelState.LEVEL || level.state == LevelState.FLAT
     val sizeOk = placement.status != PlacementStatus.CUT_OFF &&
         placement.status != PlacementStatus.TOO_BIG &&
         placement.status != PlacementStatus.TOO_SMALL
     val placeOk = placement.status == PlacementStatus.ON_POINT || placement.status == PlacementStatus.NO_SUBJECT
     val aligned = levelOk && sizeOk && placeOk
 
-    val exposureHint = if (exposure.status != ExposureStatus.OK && exposure.status != ExposureStatus.UNKNOWN) {
+    val exposureHint = if (exposure != null && exposure.status != ExposureStatus.OK && exposure.status != ExposureStatus.UNKNOWN) {
         when {
             exposure.ev < 0.0 -> Hint.EV_DOWN
             exposure.ev > 0.0 -> Hint.EV_UP
@@ -25,7 +25,7 @@ fun combine(level: LevelResult, placement: PlacementResult, exposure: ExposureRe
 
     return GuideDecision(
         aligned = aligned,
-        primary = level.hint ?: placement.hint ?: exposureHint
+        primary = level?.hint ?: placement.hint ?: exposureHint
     )
 }
 

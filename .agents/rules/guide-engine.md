@@ -75,7 +75,7 @@ Fixture: `guide/exposure_cases.json` (E01–E11).
 
 ## D. Combine and ready
 
-- `levelOk` = state `LEVEL` or `FLAT`. `sizeOk` = placement not in {`CUT_OFF`, `TOO_BIG`, `TOO_SMALL`}. `placeOk` = placement `ON_POINT` or `NO_SUBJECT`.
+- `levelOk` = state `LEVEL` or `FLAT`. `sizeOk` = placement not in {`CUT_OFF`, `TOO_BIG`, `TOO_SMALL`}. `placeOk` = placement `ON_POINT` or `NO_SUBJECT`. A switched-off feature is passed as null: it counts as OK and contributes no hint.
 - `aligned = levelOk && sizeOk && placeOk` (exposure never blocks).
 - **Primary hint** (exactly one or none), first match wins: level hint → size/cut-off hint → placement hint → exposure (`EV_DOWN` if ev < 0, `EV_UP` if ev > 0, only when exposure status is not `OK`/`UNKNOWN`) → none.
 - `ReadyGate`: `ready` becomes true when `aligned` has been continuously true for ≥ 300 ms (timestamps from the frame, in ms); any non-aligned frame resets it.
