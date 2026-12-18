@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P04c Subject guide (ML Kit) done (code).
-- **Next:** P05 Manual mode.
+- **Phase:** P05 Manual mode done (code).
+- **Next:** P06 Scan core.
 
 ## Done
 
@@ -22,8 +22,8 @@
 - [x] P03b Settings + mirror toggle + aspect dropdown (code)
 - [x] P04 Guide engine (core)
 - [x] P04b Live guide (app), part 1 of 2 (owner confirmed; haptics are silent when the phone is in silent mode: Android/HyperOS system behaviour, kept on purpose)
-- [x] P04c Subject guide (ML Kit) (code)
-- [ ] P05 Manual mode
+- [x] P04c Subject guide (ML Kit) (owner confirmed)
+- [x] P05 Manual mode (code)
 - [ ] P06 Scan core
 - [ ] P06b Scan live
 - [ ] P06c Guide to frame
@@ -34,7 +34,7 @@
 
 ## Open manual checks (owner)
 
-- P04c checklist
+- P05 checklist
 
 ## Known issues
 

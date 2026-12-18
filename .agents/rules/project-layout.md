@@ -20,11 +20,13 @@ core/
   src/main/kotlin/io/github/dhkysf/keenframe/core/
     Core.kt
     camera/  Fov.kt
+    manual/  ManualStops.kt  EquivalentExposure.kt
     guide/   GuideConstants.kt  Level.kt  Placement.kt  Exposure.kt  Combine.kt  LumaHistogram.kt  BoxMapping.kt  SubjectSmoother.kt  TargetFrame.kt (P06)
     scan/    ScanPrompt.kt  ScanRequest.kt  ScanValidator.kt  ScanErrors.kt  ScenePresets.kt  ModelPresets.kt  (P06)
   src/test/kotlin/io/github/dhkysf/keenframe/core/
     Fixtures.kt  FixturesTest.kt
     camera/  FovTest.kt
+    manual/  ManualStopsTest.kt  EquivalentExposureTest.kt
     guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
@@ -36,7 +38,7 @@ app/
   src/main/AndroidManifest.xml
   src/main/java/io/github/dhkysf/keenframe/
     MainActivity.kt  KeenframeApp.kt (if needed)
-    camera/  CameraPreviewScreen.kt  CameraViewModel.kt  CameraBinder.kt
+    camera/  CameraPreviewScreen.kt  CameraViewModel.kt  CameraBinder.kt  ManualControls.kt
     guide/  GravitySensor.kt  GuideAnalyzer.kt  GuideOverlay.kt
     scan/
     settings/  SettingsRepository.kt  SettingsScreen.kt

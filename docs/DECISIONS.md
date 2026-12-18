@@ -88,3 +88,7 @@ Short log of key decisions. Do not reverse one silently: add a new ADR that mark
 ## ADR-17: Ready haptic follows the system (silent mode mutes it)
 - **Decision:** Use `View.performHapticFeedback` only, with no `VIBRATE` permission and no override of silent mode.
 - **Why:** Respect the user's sound/vibration setting, the shutter ring already shows "ready" visually, and `FLAG_IGNORE_GLOBAL_SETTING` is ignored on Android 13+ anyway.
+
+## ADR-18: Manual mode turns off auto flash and exposure hints
+- **Decision:** While Manual mode is active, hide the flash button (force flash OFF) and turn off the live guide's exposure hints (`exposure = null` to `combine`). Level and subject hints keep working.
+- **Why:** With `CONTROL_AE_MODE_OFF`, auto flash and EV compensation have no effect; showing them would mislead the user.
