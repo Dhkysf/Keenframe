@@ -13,6 +13,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
@@ -67,7 +68,10 @@ object ScanHttpClient {
             connRef.getAndSet(null)?.disconnect()
         }
         try {
-            val conn = (URL(request.url).openConnection() as HttpURLConnection).apply {
+            val conn = URL(request.url).openConnection() as HttpURLConnection
+            connRef.set(conn)
+            coroutineContext.ensureActive()
+            conn.apply {
                 requestMethod = request.method
                 connectTimeout = SCAN_TIMEOUT_MS.toInt()
                 readTimeout = SCAN_TIMEOUT_MS.toInt()
@@ -83,7 +87,6 @@ object ScanHttpClient {
                     }
                 }
             }
-            connRef.set(conn)
 
             val status = conn.responseCode
             val dur = SystemClock.elapsedRealtime() - startMs
@@ -107,10 +110,12 @@ object ScanHttpClient {
         } catch (_: UnknownHostException) {
             logOffline(provider, modelId, startMs)
         } catch (_: ConnectException) {
+            coroutineContext.ensureActive()
             logOffline(provider, modelId, startMs)
         } catch (_: NoRouteToHostException) {
             logOffline(provider, modelId, startMs)
         } catch (_: Exception) {
+            coroutineContext.ensureActive()
             val dur = SystemClock.elapsedRealtime() - startMs
             Log.w("Keenframe", "Scan provider=${provider.name} model=$modelId error=UNKNOWN durationMs=$dur")
             ScanHttpResult.Error("UNKNOWN")
