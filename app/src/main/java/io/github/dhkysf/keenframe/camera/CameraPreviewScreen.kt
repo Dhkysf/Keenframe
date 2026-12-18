@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,6 +58,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,13 +80,16 @@ import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -113,17 +118,21 @@ import io.github.dhkysf.keenframe.guide.GyroSensor
 import io.github.dhkysf.keenframe.guide.TargetSource
 import io.github.dhkysf.keenframe.guide.formatEv
 import io.github.dhkysf.keenframe.scan.ScanTipCard
+import io.github.dhkysf.keenframe.scan.ScanTipCardMode
 import io.github.dhkysf.keenframe.scan.ScanViewModel
+import io.github.dhkysf.keenframe.scan.formatScanTitle
 import io.github.dhkysf.keenframe.scan.scanErrorMessage
 import io.github.dhkysf.keenframe.scan.scanPrivacyNotice
 import io.github.dhkysf.keenframe.ui.glass.GlassAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassBorder
 import io.github.dhkysf.keenframe.ui.glass.GlassCapsule
 import io.github.dhkysf.keenframe.ui.glass.GlassChip
+import io.github.dhkysf.keenframe.ui.glass.GlassControlHeight
 import io.github.dhkysf.keenframe.ui.glass.GlassIconButton
 import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassPill
 import io.github.dhkysf.keenframe.ui.glass.GlassSnackbar
+import io.github.dhkysf.keenframe.ui.glass.GlassTouchMinSize
 import io.github.dhkysf.keenframe.ui.glass.glass
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.awaitCancellation
@@ -170,6 +179,8 @@ fun CameraPreviewScreen(
     val density = LocalDensity.current
     var topBarHeightPx by remember { mutableIntStateOf(0) }
     var bottomControlsHeightPx by remember { mutableIntStateOf(0) }
+    var viewfinderBottomPx by remember { mutableFloatStateOf(0f) }
+    var bottomControlsTopPx by remember { mutableFloatStateOf(0f) }
 
     val triggerCapture = remember(binder, viewModel, context) {
         {
@@ -502,11 +513,21 @@ fun CameraPreviewScreen(
         val latestHapticsEnabled by rememberUpdatedState(uiState.hapticsEnabled)
         val latestZoomRatio by rememberUpdatedState(uiState.zoomRatio)
 
+        val viewfinderModifier = if (uiState.aspectRatio == CameraAspectRatio.RATIO_9_16) {
+            Modifier.align(Alignment.Center)
+        } else {
+            Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = with(density) { topBarHeightPx.toDp() } + 8.dp)
+        }
+
         Box(
-            modifier = Modifier
-                .align(Alignment.Center)
+            modifier = viewfinderModifier
                 .fillMaxWidth()
                 .aspectRatio(uiState.aspectRatio.viewfinderRatio)
+                .onGloballyPositioned { coords ->
+                    viewfinderBottomPx = coords.positionInParent().y + coords.size.height
+                }
                 .clip(RoundedCornerShape(0.dp))
                 .pointerInput(Unit) {
                     awaitEachGesture {
@@ -712,6 +733,14 @@ fun CameraPreviewScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         )
 
+        val freeGapDp = if (bottomControlsTopPx > 0f && viewfinderBottomPx > 0f) {
+            with(density) { (bottomControlsTopPx - viewfinderBottomPx).toDp() } - 24.dp
+        } else {
+            0.dp
+        }
+        val tipCardMode = if (freeGapDp >= 104.dp) ScanTipCardMode.BELOW else ScanTipCardMode.COMPACT
+        var tipCardExpanded by remember(scanState.resultSeq) { mutableStateOf(false) }
+
         val scanResult = scanState.result
         if (scanResult != null) {
             val showFlash = uiState.isBackCamera && uiState.hasFlashUnit && !uiState.isManualMode
@@ -723,32 +752,52 @@ fun CameraPreviewScreen(
             val canApply = (showEv && scanResult.ev != 0.0) ||
                 (showFlash && scanResult.flash != uiState.activeFlashMode.name.lowercase()) ||
                 canApplyManual
-            ScanTipCard(
-                result = scanResult,
-                currentFlash = uiState.activeFlashMode,
-                showFlashSuggestion = showFlash,
-                showEvSuggestion = showEv,
-                canApply = canApply,
-                hazeState = activeHazeState,
-                onApply = {
-                    val enteredManual = viewModel.applyScanPreset(scanResult.sceneType, scanResult.flash)
-                    if (enteredManual) {
-                        binder.setExposureCompensationIndex(0)
-                    } else if (showEv && scanResult.ev != 0.0) {
-                        val index = (scanResult.ev / uiState.evStep).roundToInt()
-                            .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
-                        binder.setExposureCompensationIndex(index)
-                        viewModel.setEvIndex(index)
-                    }
-                },
-                onClear = {
-                    scanViewModel.clearResult()
-                    viewModel.clearTarget()
-                },
+            Box(
                 modifier = Modifier
-                    .align(Alignment.TopCenter)
-                    .padding(top = with(density) { topBarHeightPx.toDp() } + 8.dp)
-            )
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .padding(bottom = with(density) { bottomControlsHeightPx.toDp() } + 12.dp)
+                    .then(
+                        if (!tipCardExpanded && tipCardMode == ScanTipCardMode.BELOW) {
+                            Modifier.heightIn(min = freeGapDp)
+                        } else {
+                            Modifier
+                        }
+                    ),
+                contentAlignment = if (!tipCardExpanded && tipCardMode == ScanTipCardMode.BELOW) {
+                    Alignment.Center
+                } else {
+                    Alignment.BottomCenter
+                }
+            ) {
+                ScanTipCard(
+                    result = scanResult,
+                    currentFlash = uiState.activeFlashMode,
+                    showFlashSuggestion = showFlash,
+                    showEvSuggestion = showEv,
+                    canApply = canApply,
+                    mode = tipCardMode,
+                    expanded = tipCardExpanded,
+                    showApplyInBelow = freeGapDp >= 156.dp,
+                    hazeState = activeHazeState,
+                    onToggleExpanded = { tipCardExpanded = !tipCardExpanded },
+                    onApply = {
+                        val enteredManual = viewModel.applyScanPreset(scanResult.sceneType, scanResult.flash)
+                        if (enteredManual) {
+                            binder.setExposureCompensationIndex(0)
+                        } else if (showEv && scanResult.ev != 0.0) {
+                            val index = (scanResult.ev / uiState.evStep).roundToInt()
+                                .coerceIn(uiState.evIndexMin, uiState.evIndexMax)
+                            binder.setExposureCompensationIndex(index)
+                            viewModel.setEvIndex(index)
+                        }
+                    },
+                    onClear = {
+                        scanViewModel.clearResult()
+                        viewModel.clearTarget()
+                    }
+                )
+            }
         }
 
         var selectedManualTab by remember { mutableStateOf(ManualTab.ISO) }
@@ -803,7 +852,10 @@ fun CameraPreviewScreen(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
-                .onGloballyPositioned { bottomControlsHeightPx = it.size.height }
+                .onGloballyPositioned { coords ->
+                    bottomControlsHeightPx = coords.size.height
+                    bottomControlsTopPx = coords.positionInParent().y
+                }
                 .navigationBarsPadding()
                 .padding(bottom = 20.dp)
         )
@@ -827,6 +879,26 @@ fun CameraPreviewScreen(
                 }
             )
         }
+
+        val fallbackScanTitle = stringResource(R.string.scan_card_fallback_title)
+        val scanAnnouncement = if (scanResult != null) {
+            stringResource(
+                R.string.scan_ready_announcement,
+                formatScanTitle(scanResult.subject, fallbackScanTitle)
+            )
+        } else {
+            ""
+        }
+        Box(
+            modifier = Modifier
+                .size(1.dp)
+                .semantics {
+                    liveRegion = LiveRegionMode.Polite
+                    if (scanAnnouncement.isNotEmpty()) {
+                        contentDescription = scanAnnouncement
+                    }
+                }
+        )
 
         SnackbarHost(
             hostState = snackbarHostState,
@@ -1151,16 +1223,7 @@ private fun BottomControlsBar(
                 val bmp = uiState.lastPhotoThumbnail
                 Box(
                     modifier = Modifier
-                        .size(48.dp)
-                        .then(
-                            if (bmp == null) {
-                                Modifier.glass(CircleShape, hazeState)
-                            } else {
-                                Modifier
-                                    .clip(CircleShape)
-                                    .border(1.dp, GlassBorder, CircleShape)
-                            }
-                        )
+                        .defaultMinSize(minWidth = GlassTouchMinSize, minHeight = GlassTouchMinSize)
                         .semantics { contentDescription = thumbCd }
                         .clickable(
                             enabled = uiState.lastPhotoUri != null,
@@ -1169,13 +1232,27 @@ private fun BottomControlsBar(
                         ),
                     contentAlignment = Alignment.Center
                 ) {
-                    if (bmp != null) {
-                        Image(
-                            bitmap = bmp.asImageBitmap(),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
+                    Box(
+                        modifier = Modifier
+                            .size(GlassControlHeight)
+                            .then(
+                                if (bmp == null) {
+                                    Modifier.glass(CircleShape, hazeState)
+                                } else {
+                                    Modifier.clip(CircleShape)
+                                }
+                            )
+                            .border(1.5.dp, Color.White.copy(alpha = 0.6f), CircleShape),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = null,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        }
                     }
                 }
             }
@@ -1260,21 +1337,27 @@ private fun CapsuleTabSegment(
     Box(
         modifier = Modifier
             .fillMaxHeight()
-            .padding(vertical = 4.dp)
             .defaultMinSize(minWidth = 56.dp)
-            .clip(CircleShape)
-            .background(if (selected) GlassAccent else Color.Transparent)
             .semantics { this.selected = selected }
             .clickable(role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(vertical = 4.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            color = if (selected) GlassOnAccent else Color.White,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
-        )
+        Box(
+            modifier = Modifier
+                .fillMaxHeight()
+                .clip(CircleShape)
+                .background(if (selected) GlassAccent else Color.Transparent)
+                .padding(horizontal = 14.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                text = text,
+                color = if (selected) GlassOnAccent else Color.White,
+                fontSize = 13.sp,
+                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium
+            )
+        }
     }
 }
 

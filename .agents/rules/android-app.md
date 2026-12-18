@@ -36,6 +36,7 @@ description: Android app rules - module boundaries, CameraX and Camera2Interop u
 
 ## UI (Compose, Material 3)
 - Dark UI over a full-bleed viewfinder. Top bar: flash, aspect ratio, guide toggle, settings. Bottom: last-photo thumbnail, shutter (ring = accent when `ready`), camera flip. Above the shutter: mode pill (Auto/Manual) and the **Scan** button.
+- Adaptive `ScanTipCard`: if `freeGap >= 104 dp` under the preview, place below the preview; else compact above the zoom chip.
 - Overlay layers (top to bottom): hint chip (one primary hint, plain words + arrow icon), exposure chip, target frame / subject box + target dot, level line, grid. Chips have a scrim for ≥ 4.5:1 contrast.
 - The app is locked to portrait; icons and chips rotate to match device orientation (animated 200 ms).
 - Hints change at most every 400 ms (debounce) so text does not flicker; the arrow may update every frame.

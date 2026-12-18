@@ -21,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import io.github.dhkysf.keenframe.R
@@ -32,6 +33,17 @@ import io.github.dhkysf.keenframe.ui.glass.GlassAccent
 import io.github.dhkysf.keenframe.ui.glass.GlassCardShape
 import io.github.dhkysf.keenframe.ui.glass.GlassOnAccent
 import io.github.dhkysf.keenframe.ui.glass.glass
+import java.util.Locale
+
+enum class ScanTipCardMode {
+    BELOW,
+    COMPACT
+}
+
+internal fun formatScanTitle(subject: String, fallback: String): String =
+    subject.ifBlank { fallback }.replaceFirstChar { ch ->
+        if (ch.isLowerCase()) ch.titlecase(Locale.getDefault()) else ch.toString()
+    }
 
 @Composable
 fun ScanTipCard(
@@ -40,7 +52,11 @@ fun ScanTipCard(
     showFlashSuggestion: Boolean,
     showEvSuggestion: Boolean,
     canApply: Boolean,
+    mode: ScanTipCardMode,
+    expanded: Boolean,
+    showApplyInBelow: Boolean,
     hazeState: HazeState?,
+    onToggleExpanded: () -> Unit,
     onApply: () -> Unit,
     onClear: () -> Unit,
     modifier: Modifier = Modifier
@@ -58,11 +74,22 @@ fun ScanTipCard(
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                text = result.subject.ifBlank { stringResource(R.string.scan_card_fallback_title) },
+                text = formatScanTitle(result.subject, stringResource(R.string.scan_card_fallback_title)),
                 style = MaterialTheme.typography.titleMedium,
                 color = Color.White,
+                maxLines = if (expanded) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f)
             )
+            TextButton(
+                onClick = onToggleExpanded,
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
+            ) {
+                Text(
+                    text = stringResource(if (expanded) R.string.scan_less else R.string.scan_more),
+                    color = GlassAccent
+                )
+            }
             TextButton(
                 onClick = onClear,
                 modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
@@ -71,82 +98,138 @@ fun ScanTipCard(
             }
         }
 
-        if ("LOW_CONFIDENCE" in result.warnings) {
-            Text(
-                text = stringResource(R.string.scan_low_confidence),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.75f)
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-
-        if ("KEEP_FRAMING" in result.warnings) {
-            Text(
-                text = stringResource(R.string.scan_keep_framing),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.primary
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-        }
-
-        result.tips.take(3).forEach { tip ->
-            Text(
-                text = "• $tip",
-                style = MaterialTheme.typography.bodyMedium,
-                color = Color.White,
-                modifier = Modifier.padding(vertical = 2.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-        Text(
-            text = angleText(result.angle),
-            style = MaterialTheme.typography.bodySmall,
-            color = Color.White.copy(alpha = 0.85f)
-        )
-
-        if (showFlashSuggestion && result.flash != currentFlash.name.lowercase()) {
-            val flashLabel = when (result.flash) {
-                "off" -> stringResource(R.string.flash_label_off)
-                "on" -> stringResource(R.string.flash_label_on)
-                else -> stringResource(R.string.flash_label_auto)
+        if (!expanded && mode == ScanTipCardMode.COMPACT) {
+            val firstTip = result.tips.firstOrNull()
+            if (firstTip != null) {
+                Text(
+                    text = "• $firstTip",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
+            } else if ("KEEP_FRAMING" in result.warnings) {
+                Text(
+                    text = stringResource(R.string.scan_keep_framing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
-            Text(
-                text = stringResource(R.string.scan_flash_suggestion, flashLabel),
-                style = MaterialTheme.typography.bodySmall,
-                color = Color.White.copy(alpha = 0.85f),
-                modifier = Modifier.padding(top = 2.dp)
-            )
-        }
+        } else if (!expanded && mode == ScanTipCardMode.BELOW) {
+            result.tips.take(2).forEach { tip ->
+                Text(
+                    text = "• $tip",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
+            }
+            if (canApply && showApplyInBelow) {
+                ScanApplyRow(
+                    result = result,
+                    showEvSuggestion = showEvSuggestion,
+                    canApply = true,
+                    onApply = onApply
+                )
+            }
+        } else {
+            if ("LOW_CONFIDENCE" in result.warnings) {
+                Text(
+                    text = stringResource(R.string.scan_low_confidence),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.75f)
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
 
-        if ((showEvSuggestion && result.ev != 0.0) || canApply) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+            if ("KEEP_FRAMING" in result.warnings) {
+                Text(
+                    text = stringResource(R.string.scan_keep_framing),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+
+            result.tips.take(3).forEach { tip ->
+                Text(
+                    text = "• $tip",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = Color.White,
+                    modifier = Modifier.padding(vertical = 2.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(4.dp))
+            Text(
+                text = angleText(result.angle),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White.copy(alpha = 0.85f)
+            )
+
+            if (showFlashSuggestion && result.flash != currentFlash.name.lowercase()) {
+                val flashLabel = when (result.flash) {
+                    "off" -> stringResource(R.string.flash_label_off)
+                    "on" -> stringResource(R.string.flash_label_on)
+                    else -> stringResource(R.string.flash_label_auto)
+                }
+                Text(
+                    text = stringResource(R.string.scan_flash_suggestion, flashLabel),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.85f),
+                    modifier = Modifier.padding(top = 2.dp)
+                )
+            }
+
+            if ((showEvSuggestion && result.ev != 0.0) || canApply) {
+                ScanApplyRow(
+                    result = result,
+                    showEvSuggestion = showEvSuggestion,
+                    canApply = canApply,
+                    onApply = onApply
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ScanApplyRow(
+    result: ScanOutcome.Ok,
+    showEvSuggestion: Boolean,
+    canApply: Boolean,
+    onApply: () -> Unit
+) {
+    Spacer(modifier = Modifier.height(6.dp))
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        if (showEvSuggestion && result.ev != 0.0) {
+            Text(
+                text = stringResource(R.string.scan_ev_suggestion, formatEv(result.ev)),
+                style = MaterialTheme.typography.bodySmall,
+                color = Color.White
+            )
+        } else {
+            Spacer(modifier = Modifier.weight(1f))
+        }
+        if (canApply) {
+            Button(
+                onClick = onApply,
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = GlassAccent,
+                    contentColor = GlassOnAccent
+                ),
+                modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
             ) {
-                if (showEvSuggestion && result.ev != 0.0) {
-                    Text(
-                        text = stringResource(R.string.scan_ev_suggestion, formatEv(result.ev)),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = Color.White
-                    )
-                } else {
-                    Spacer(modifier = Modifier.weight(1f))
-                }
-                if (canApply) {
-                    Button(
-                        onClick = onApply,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = GlassAccent,
-                            contentColor = GlassOnAccent
-                        ),
-                        modifier = Modifier.defaultMinSize(minWidth = 48.dp, minHeight = 48.dp)
-                    ) {
-                        Text(text = stringResource(R.string.scan_apply))
-                    }
-                }
+                Text(text = stringResource(R.string.scan_apply))
             }
         }
     }
