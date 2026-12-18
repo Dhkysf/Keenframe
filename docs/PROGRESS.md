@@ -2,8 +2,8 @@
 
 ## Current state
 
-- **Phase:** P06 Scan core done.
-- **Next:** P06b Scan live.
+- **Phase:** P06b Scan live done (code).
+- **Next:** P06c Guide to frame.
 
 ## Done
 
@@ -24,8 +24,8 @@
 - [x] P04b Live guide (app), part 1 of 2 (owner confirmed; haptics are silent when the phone is in silent mode: Android/HyperOS system behaviour, kept on purpose)
 - [x] P04c Subject guide (ML Kit) (owner confirmed)
 - [x] P05 Manual mode (owner confirmed)
-- [x] P06 Scan core
-- [ ] P06b Scan live
+- [x] P06 Scan core (S12/S13 validator edge cases pinned and fixed)
+- [x] P06b Scan live (code)
 - [ ] P06c Guide to frame
 - [ ] P07 Polish
 - [ ] P08 Audit + fixes
@@ -34,7 +34,8 @@
 
 ## Open manual checks (owner)
 
-- None.
+- P06b checklist
+- Scan eval (PLAN §7.3)
 
 ## Known issues
 

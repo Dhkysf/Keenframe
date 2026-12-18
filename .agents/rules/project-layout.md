@@ -28,11 +28,11 @@ core/
     camera/  FovTest.kt
     manual/  ManualStopsTest.kt  EquivalentExposureTest.kt
     guide/   LevelTest.kt  PlacementTest.kt  ExposureTest.kt  CombineTest.kt  LumaHistogramTest.kt  CombineToggleTest.kt  BoxMappingTest.kt  SubjectSmootherTest.kt  TargetFrameTest.kt
-    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt
+    scan/    ScanRequestTest.kt  ScanValidatorTest.kt  ScanErrorsTest.kt  ScanHelpersTest.kt
   src/test/resources/
     guide/  level_cases.json  lowpass_cases.json  placement_cases.json  exposure_cases.json  combine_cases.json
     scan/   target_cases.json  request_golden.json  expected.json  error_cases.json  equivalent_exposure_cases.json
-            responses/S01.json ... S11.json
+            responses/S01.json ... S13.json
     README.md
 app/
   build.gradle.kts
@@ -41,8 +41,8 @@ app/
     MainActivity.kt  KeenframeApp.kt (if needed)
     camera/  CameraPreviewScreen.kt  CameraViewModel.kt  CameraBinder.kt  ManualControls.kt
     guide/  GravitySensor.kt  GuideAnalyzer.kt  GuideOverlay.kt
-    scan/
-    settings/  SettingsRepository.kt  SettingsScreen.kt
+    scan/    GeminiClient.kt  ScanImage.kt  ScanTipCard.kt  ScanViewModel.kt
+    settings/  ApiKeyStore.kt  SettingsRepository.kt  SettingsScreen.kt
     ui/
     diagnostics/  CameraReportBuilder.kt  CameraReportScreen.kt
   src/main/res/  drawable/ic_settings.xml  drawable/ic_check.xml  values/strings.xml  values-in/strings.xml  mipmap-*/ (icon, P07)
