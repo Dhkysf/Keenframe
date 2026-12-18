@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">Keenframe</string>
-    <string name="placeholder_title">Keenframe — kamera segera hadir</string>
+    <string name="camera_report">Laporan kamera</string>
+    <string name="copy_report">Salin laporan</string>
+    <string name="copied">Disalin</string>
+    <string name="back">Kembali</string>
+    <string name="loading_report">Membaca kemampuan kamera…</string>
+    <string name="camera_permission_title">Izin kamera diperlukan</string>
+    <string name="camera_permission_rationale">Keenframe memerlukan kamera untuk menampilkan pratinjau langsung dan memeriksa kemampuan kamera perangkat Anda.</string>
+    <string name="open_settings">Buka pengaturan</string>
+    <string name="camera_error">Tidak dapat memulai pratinjau kamera.</string>
 </resources>

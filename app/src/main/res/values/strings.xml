@@ -1,4 +1,12 @@
 <resources>
     <string name="app_name">Keenframe</string>
-    <string name="placeholder_title">Keenframe — camera coming soon</string>
+    <string name="camera_report">Camera report</string>
+    <string name="copy_report">Copy report</string>
+    <string name="copied">Copied</string>
+    <string name="back">Back</string>
+    <string name="loading_report">Reading camera capabilities…</string>
+    <string name="camera_permission_title">Camera access needed</string>
+    <string name="camera_permission_rationale">Keenframe needs the camera to show a live preview and inspect your device\'s camera capabilities.</string>
+    <string name="open_settings">Open settings</string>
+    <string name="camera_error">Could not start camera preview.</string>
 </resources>
