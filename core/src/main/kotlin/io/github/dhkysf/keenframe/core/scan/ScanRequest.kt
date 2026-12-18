@@ -84,3 +84,8 @@ fun buildTestKeyRequest(
     headers = mapOf("x-goog-api-key" to apiKey),
     body = null
 )
+
+fun ScanHttpRequest.bodyJson(): String? = body?.toString()
+
+fun scanLanguageForLocale(languageCode: String): String =
+    if (languageCode.lowercase(Locale.ROOT) in setOf("in", "id")) "Indonesian" else "English"

@@ -56,6 +56,18 @@ private fun truncateCodePoints(text: String, maxCodePoints: Int): String {
     return text.substring(0, endIndex) + "\u2026"
 }
 
+fun validateScanJson(
+    rawJson: String,
+    evStep: Double,
+    evMin: Double,
+    evMax: Double
+): ScanOutcome {
+    if (rawJson.isBlank()) return ScanOutcome.Failed("EMPTY")
+    val element = runCatching { Json.parseToJsonElement(rawJson) }.getOrNull()
+        ?: return ScanOutcome.Failed("BAD_JSON")
+    return validateScan(element, evStep, evMin, evMax)
+}
+
 fun validateScan(
     response: JsonElement,
     evStep: Double,

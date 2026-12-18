@@ -25,6 +25,7 @@ import androidx.camera.core.CameraSelector
 import androidx.camera.core.ImageAnalysis
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
+import androidx.camera.core.ImageProxy
 import androidx.camera.core.Preview
 import androidx.camera.core.SurfaceRequest
 import androidx.camera.core.UseCaseGroup
@@ -39,12 +40,17 @@ import androidx.lifecycle.LifecycleOwner
 import io.github.dhkysf.keenframe.core.manual.isoStops
 import io.github.dhkysf.keenframe.core.manual.shutterStops
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.Executor
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 
 data class BoundCameraInfo(
     val hasFlashUnit: Boolean,
@@ -54,6 +60,8 @@ data class BoundCameraInfo(
     val evMax: Double,
     val evIndexMin: Int,
     val evIndexMax: Int,
+    val zoomMin: Float,
+    val zoomMax: Float,
     val supportsManual: Boolean,
     val isoStops: List<Int>,
     val shutterStopsNs: List<Long>,
@@ -199,6 +207,9 @@ class CameraBinder {
         }
         val evIndexMin = if (evSupported) expState.exposureCompensationRange.lower else 0
         val evIndexMax = if (evSupported) expState.exposureCompensationRange.upper else 0
+        val zoomState = boundCamera.cameraInfo.zoomState.value
+        val zoomMin = zoomState?.minZoomRatio ?: 1.0f
+        val zoomMax = zoomState?.maxZoomRatio ?: 1.0f
 
         Log.i(
             "Keenframe",
@@ -217,6 +228,8 @@ class CameraBinder {
             evMax = evIndexMax * evStep,
             evIndexMin = evIndexMin,
             evIndexMax = evIndexMax,
+            zoomMin = zoomMin,
+            zoomMax = zoomMax,
             supportsManual = supportsManual,
             isoStops = isoList,
             shutterStopsNs = shutterList,
@@ -335,6 +348,41 @@ class CameraBinder {
                 }
             }
         )
+    }
+
+    suspend fun captureInMemory(executor: Executor): ImageProxy {
+        val capture = imageCapture ?: throw IllegalStateException("Camera not bound")
+        val previousFlash = capture.flashMode
+        capture.flashMode = ImageCapture.FLASH_MODE_OFF
+        val restored = AtomicBoolean(false)
+        fun restoreFlash() {
+            if (restored.compareAndSet(false, true)) {
+                capture.flashMode = previousFlash
+            }
+        }
+        return suspendCancellableCoroutine { cont ->
+            cont.invokeOnCancellation { restoreFlash() }
+            capture.takePicture(
+                executor,
+                object : ImageCapture.OnImageCapturedCallback() {
+                    override fun onCaptureSuccess(image: ImageProxy) {
+                        restoreFlash()
+                        if (cont.isActive) {
+                            cont.resume(image)
+                        } else {
+                            image.close()
+                        }
+                    }
+
+                    override fun onError(exception: ImageCaptureException) {
+                        restoreFlash()
+                        if (cont.isActive) {
+                            cont.resumeWithException(exception)
+                        }
+                    }
+                }
+            )
+        }
     }
 }
 
