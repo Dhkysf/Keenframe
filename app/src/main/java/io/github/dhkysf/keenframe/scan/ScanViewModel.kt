@@ -48,6 +48,8 @@ data class ScanUiState(
     val isScanning: Boolean = false,
     val showPrivacyDialog: Boolean = false,
     val result: ScanOutcome.Ok? = null,
+    val resultZoom: Double = 1.0,
+    val resultSeq: Long = 0L,
     val error: ScanErrorUi? = null
 )
 
@@ -182,6 +184,7 @@ class ScanViewModel(
                     cameraState.scanModelChoice,
                     cameraState.scanCustomModelId
                 )
+                val zoomAtCapture = cameraState.zoomRatio.toDouble()
                 val imageProxy = binder.captureInMemory(captureExecutor)
                 val jpegBase64 = prepareScanImageBase64(
                     imageProxy = imageProxy,
@@ -243,7 +246,13 @@ class ScanViewModel(
                         val minEv = if (cameraState.evStep > 0.0) cameraState.evMin else -2.0
                         val maxEv = if (cameraState.evStep > 0.0) cameraState.evMax else 2.0
                         when (val outcome = validateScanJson(result.body, step, minEv, maxEv)) {
-                            is ScanOutcome.Ok -> _uiState.update { it.copy(result = outcome) }
+                            is ScanOutcome.Ok -> _uiState.update {
+                                it.copy(
+                                    result = outcome,
+                                    resultZoom = zoomAtCapture,
+                                    resultSeq = it.resultSeq + 1L
+                                )
+                            }
                             is ScanOutcome.Failed -> postError(outcome.error)
                         }
                     }

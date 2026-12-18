@@ -7,10 +7,15 @@ import androidx.compose.ui.geometry.Offset
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import io.github.dhkysf.keenframe.core.guide.Box
 import io.github.dhkysf.keenframe.core.guide.Composition
+import io.github.dhkysf.keenframe.core.guide.squareBox
+import io.github.dhkysf.keenframe.core.guide.targetFromBox
 import io.github.dhkysf.keenframe.core.manual.isManualApplied
 import io.github.dhkysf.keenframe.core.manual.nearestStop
 import io.github.dhkysf.keenframe.core.scan.ModelChoice
+import io.github.dhkysf.keenframe.guide.ActiveTarget
+import io.github.dhkysf.keenframe.guide.TargetSource
 import io.github.dhkysf.keenframe.settings.SettingsRepository
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -47,6 +52,11 @@ data class FocusRingState(
     val position: Offset,
     val focusState: Int,
     val id: Long
+)
+
+data class TargetLostNotice(
+    val source: TargetSource,
+    val seq: Long
 )
 
 data class CameraUiState(
@@ -96,7 +106,11 @@ data class CameraUiState(
     val appliedExposureNs: Long? = null,
     val appliedAwbMode: Int? = null,
     val manualChangeSeq: Long = 0L,
-    val manualNotApplied: Boolean = false
+    val manualNotApplied: Boolean = false,
+    val hfov1Deg: Double = 53.0,
+    val vfov1Deg: Double = 67.3,
+    val activeTarget: ActiveTarget? = null,
+    val targetLost: TargetLostNotice? = null
 ) {
     val activeFlashMode: FlashOption
         get() = if (isBackCamera && hasFlashUnit && !isManualMode) backFlashMode else FlashOption.OFF
@@ -110,6 +124,7 @@ class CameraViewModel(
     val uiState: StateFlow<CameraUiState> = _uiState.asStateFlow()
 
     private var focusRingSeq = 0L
+    private var targetLostSeq = 0L
     @Volatile private var latestAutoIso: Int? = null
     @Volatile private var latestAutoExposureNs: Long? = null
     private var lastAutoPublishMs = 0L
@@ -153,7 +168,9 @@ class CameraViewModel(
                 appliedIso = null,
                 appliedExposureNs = null,
                 appliedAwbMode = null,
-                manualNotApplied = false
+                manualNotApplied = false,
+                activeTarget = null,
+                targetLost = null
             )
         }
     }
@@ -167,7 +184,9 @@ class CameraViewModel(
                 focusRing = null,
                 hasError = false,
                 isManualMode = false,
-                manualNotApplied = false
+                manualNotApplied = false,
+                activeTarget = null,
+                targetLost = null
             )
         }
         viewModelScope.launch {
@@ -208,7 +227,9 @@ class CameraViewModel(
                 wbPresets = info.wbPresets,
                 isManualMode = false,
                 manualNotApplied = false,
-                hasError = false
+                hasError = false,
+                hfov1Deg = info.hfov1Deg,
+                vfov1Deg = info.vfov1Deg
             )
         }
     }
@@ -377,6 +398,50 @@ class CameraViewModel(
 
     fun clearFocusRing() {
         _uiState.update { it.copy(focusRing = null) }
+    }
+
+    fun setTargetFromBox(box: Box, source: TargetSource, zoomAtCreation: Double) {
+        _uiState.update { state ->
+            val squared = squareBox(box.l, box.t, box.r, box.b)
+            val angular = targetFromBox(
+                box = squared,
+                hfov1Deg = state.hfov1Deg,
+                vfov1Deg = state.vfov1Deg,
+                zoom = zoomAtCreation.coerceAtLeast(0.1)
+            )
+            state.copy(
+                activeTarget = ActiveTarget(
+                    target = angular,
+                    createdAtMs = SystemClock.elapsedRealtime(),
+                    source = source,
+                    isBackCamera = state.isBackCamera
+                ),
+                targetLost = null
+            )
+        }
+    }
+
+    fun clearTarget() {
+        _uiState.update { it.copy(activeTarget = null, targetLost = null) }
+    }
+
+    fun onTargetExpired(expired: ActiveTarget) {
+        _uiState.update { state ->
+            if (state.activeTarget != expired) {
+                state
+            } else {
+                state.copy(
+                    activeTarget = null,
+                    targetLost = TargetLostNotice(expired.source, ++targetLostSeq)
+                )
+            }
+        }
+    }
+
+    fun consumeTargetLost(seq: Long) {
+        _uiState.update { state ->
+            if (state.targetLost?.seq == seq) state.copy(targetLost = null) else state
+        }
     }
 
     fun onCaptureStarted() {

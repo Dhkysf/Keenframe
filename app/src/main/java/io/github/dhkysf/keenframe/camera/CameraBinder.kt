@@ -37,6 +37,8 @@ import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.camera.lifecycle.awaitInstance
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
+import io.github.dhkysf.keenframe.core.camera.Fov
+import io.github.dhkysf.keenframe.core.camera.displayedFov
 import io.github.dhkysf.keenframe.core.manual.isoStops
 import io.github.dhkysf.keenframe.core.manual.shutterStops
 import kotlinx.coroutines.Dispatchers
@@ -65,7 +67,9 @@ data class BoundCameraInfo(
     val supportsManual: Boolean,
     val isoStops: List<Int>,
     val shutterStopsNs: List<Long>,
-    val wbPresets: List<WbPreset>
+    val wbPresets: List<WbPreset>,
+    val hfov1Deg: Double,
+    val vfov1Deg: Double
 )
 
 class CameraBinder {
@@ -211,6 +215,22 @@ class CameraBinder {
         val zoomMin = zoomState?.minZoomRatio ?: 1.0f
         val zoomMax = zoomState?.maxZoomRatio ?: 1.0f
 
+        val focal = chars.get(CameraCharacteristics.LENS_INFO_AVAILABLE_FOCAL_LENGTHS)
+            ?.firstOrNull()?.toDouble() ?: 0.0
+        val physicalSize = chars.get(CameraCharacteristics.SENSOR_INFO_PHYSICAL_SIZE)
+        val fov = if (focal > 0.0 && physicalSize != null && physicalSize.width > 0f && physicalSize.height > 0f) {
+            displayedFov(
+                focalMm = focal,
+                sensorWmm = physicalSize.width.toDouble(),
+                sensorHmm = physicalSize.height.toDouble(),
+                portrait = true,
+                aspectW = aspectRatio.viewPortWidth,
+                aspectH = aspectRatio.viewPortHeight
+            )
+        } else {
+            Fov(horizontalDeg = 53.0, verticalDeg = 67.3)
+        }
+
         Log.i(
             "Keenframe",
             "Bound lens=${if (isBackCamera) "BACK" else "FRONT"} ratio=${aspectRatio.label} " +
@@ -233,7 +253,9 @@ class CameraBinder {
             supportsManual = supportsManual,
             isoStops = isoList,
             shutterStopsNs = shutterList,
-            wbPresets = wbList
+            wbPresets = wbList,
+            hfov1Deg = fov.horizontalDeg,
+            vfov1Deg = fov.verticalDeg
         )
     }
 

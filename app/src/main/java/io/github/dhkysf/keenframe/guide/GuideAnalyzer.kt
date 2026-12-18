@@ -1,6 +1,7 @@
 package io.github.dhkysf.keenframe.guide
 
 import android.graphics.Rect
+import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.OptIn
 import androidx.camera.core.ExperimentalGetImage
@@ -12,6 +13,7 @@ import com.google.mlkit.vision.face.FaceDetection
 import com.google.mlkit.vision.face.FaceDetectorOptions
 import com.google.mlkit.vision.objects.ObjectDetection
 import com.google.mlkit.vision.objects.defaults.ObjectDetectorOptions
+import io.github.dhkysf.keenframe.core.guide.AngularTarget
 import io.github.dhkysf.keenframe.core.guide.Box
 import io.github.dhkysf.keenframe.core.guide.Composition
 import io.github.dhkysf.keenframe.core.guide.EXPOSURE_HISTOGRAM_BINS
@@ -25,16 +27,33 @@ import io.github.dhkysf.keenframe.core.guide.ReadyGate
 import io.github.dhkysf.keenframe.core.guide.SUBJECT_FACE_MIN_AREA
 import io.github.dhkysf.keenframe.core.guide.SUBJECT_OBJECT_MIN_AREA
 import io.github.dhkysf.keenframe.core.guide.SubjectSmoother
+import io.github.dhkysf.keenframe.core.guide.TargetGuide
+import io.github.dhkysf.keenframe.core.guide.asPlacement
 import io.github.dhkysf.keenframe.core.guide.combine
 import io.github.dhkysf.keenframe.core.guide.exposure
+import io.github.dhkysf.keenframe.core.guide.guideToTarget
 import io.github.dhkysf.keenframe.core.guide.lumaHistogram
 import io.github.dhkysf.keenframe.core.guide.mapToDisplay
 import io.github.dhkysf.keenframe.core.guide.placement
+import io.github.dhkysf.keenframe.core.guide.targetExpired
+import io.github.dhkysf.keenframe.core.guide.track
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.util.Locale
 import java.util.concurrent.TimeUnit
+
+enum class TargetSource {
+    SCAN,
+    USER
+}
+
+data class ActiveTarget(
+    val target: AngularTarget,
+    val createdAtMs: Long,
+    val source: TargetSource,
+    val isBackCamera: Boolean
+)
 
 data class GuideConfig(
     val guideEnabled: Boolean = true,
@@ -45,7 +64,13 @@ data class GuideConfig(
     val mirrorFront: Boolean = false,
     val evStep: Double = 0.0,
     val evMin: Double = 0.0,
-    val evMax: Double = 0.0
+    val evMax: Double = 0.0,
+    val activeTarget: ActiveTarget? = null,
+    val hfov1Deg: Double = 53.0,
+    val vfov1Deg: Double = 67.3,
+    val zoomRatio: Double = 1.0,
+    val zoomMin: Double = 1.0,
+    val zoomMax: Double = 1.0
 )
 
 data class GuideState(
@@ -53,6 +78,7 @@ data class GuideState(
     val exposure: ExposureResult? = null,
     val subjectBox: Box? = null,
     val placement: PlacementResult = PlacementResult(PlacementStatus.NO_SUBJECT),
+    val targetGuide: TargetGuide? = null,
     val decision: GuideDecision = GuideDecision(aligned = false, primary = null),
     val ready: Boolean = false,
     val rollDeg: Double? = null,
@@ -60,7 +86,9 @@ data class GuideState(
 )
 
 class GuideAnalyzer(
-    private val gravityProvider: () -> GravityReading?
+    private val gravityProvider: () -> GravityReading?,
+    private val gyroProvider: () -> GyroAngles = { GyroAngles() },
+    private val onTargetExpired: (ActiveTarget) -> Unit = {}
 ) : ImageAnalysis.Analyzer {
 
     @Volatile
@@ -169,14 +197,42 @@ class GuideAnalyzer(
 
             val smoothedBox: Box?
             val placementResult: PlacementResult
-            if (cfg.subjectEnabled) {
-                val chosen = detectSubject(image, cfg.mirrorFront, nowMs)
-                smoothedBox = subjectSmoother.update(chosen, nowMs)
-                placementResult = placement(smoothedBox, cfg.composition)
-            } else {
+            val targetGuide: TargetGuide?
+            val active = cfg.activeTarget?.takeIf { it.isBackCamera == !cfg.mirrorFront }
+            if (active != null) {
                 subjectSmoother.reset()
-                smoothedBox = null
-                placementResult = NO_SUBJECT_PLACEMENT
+                val angles = gyroProvider()
+                val tracked = active.target.track(angles.turnRightDeg, angles.tiltDownDeg)
+                val ageMs = SystemClock.elapsedRealtime() - active.createdAtMs
+                if (targetExpired(ageMs, tracked)) {
+                    onTargetExpired(active)
+                    targetGuide = null
+                    smoothedBox = null
+                    placementResult = NO_SUBJECT_PLACEMENT
+                } else {
+                    val guide = guideToTarget(
+                        target = tracked,
+                        hfov1Deg = cfg.hfov1Deg,
+                        vfov1Deg = cfg.vfov1Deg,
+                        zoom = cfg.zoomRatio,
+                        zoomMin = cfg.zoomMin,
+                        zoomMax = cfg.zoomMax
+                    )
+                    targetGuide = guide
+                    smoothedBox = null
+                    placementResult = guide.asPlacement()
+                }
+            } else {
+                targetGuide = null
+                if (cfg.subjectEnabled) {
+                    val chosen = detectSubject(image, cfg.mirrorFront, nowMs)
+                    smoothedBox = subjectSmoother.update(chosen, nowMs)
+                    placementResult = placement(smoothedBox, cfg.composition)
+                } else {
+                    subjectSmoother.reset()
+                    smoothedBox = null
+                    placementResult = NO_SUBJECT_PLACEMENT
+                }
             }
 
             val decision = combine(levelResult, placementResult, exposureResult)
@@ -187,6 +243,7 @@ class GuideAnalyzer(
                 exposure = exposureResult,
                 subjectBox = smoothedBox,
                 placement = placementResult,
+                targetGuide = targetGuide,
                 decision = decision,
                 ready = ready,
                 rollDeg = levelResult?.roll,
